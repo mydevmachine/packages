@@ -1,7 +1,7 @@
 format: 1
 name: quick-prompt
 summary: "Send one prompt to a coding agent in a new chat and see where the answer went."
-requires: {engine: ">= 1.8"}
+requires: {engine: ">= 1.9"}
 fits: [canvas]
 context: {}
 source:

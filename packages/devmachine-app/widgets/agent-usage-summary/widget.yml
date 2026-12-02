@@ -1,7 +1,7 @@
 format: 1
 name: agent-usage-summary
 summary: "Tokens across your coding agents: today, the last seven days, per agent and per model."
-requires: {engine: ">= 1.8"}
+requires: {engine: ">= 1.9"}
 fits: [canvas]
 context: {}
 source:
