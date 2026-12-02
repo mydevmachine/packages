@@ -28,7 +28,9 @@ jobs:
         run: ./scripts/validate.sh
 
   python:
-    runs-on: ubuntu-latest
+    # Pinned: setup-python has no Python 3.9 build for the runner image
+    # ubuntu-latest moved to (26.04), and the last step needs 3.9.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
 
