@@ -1,0 +1,29 @@
+packages/devmachine-app/widgets/agent-approvals/widget.yml
+  s_18f1c106805a76::t_b63246c0b0a58f 4
+packages/devmachine-app/widgets/agent-sessions/widget.yml
+  s_18f1c106805a76::t_bbd8425709a492 4
+packages/devmachine-app/widgets/agent-usage-summary/widget.yml
+  s_18f1c106805a76::t_2b811d5fdafc13 4
+packages/devmachine-app/widgets/pull-request-checks/widget.yml
+  s_18f1c106805a76::t_ff54e70b667cb7 4
+packages/devmachine-app/widgets/quick-prompt/widget.yml
+  s_18f1c106805a76::t_2806e9fff26bba 4
+packages/devmachine-app/widgets/scheduled-tasks/widget.yml
+  s_18f1c106805a76::t_78fcec3cf212a8 4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "51aa39140d992c9d3ccfa6a326302e6ad3646ed7",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araujo <djalma@nossomos.cc>"
+    }
+  }
+}
