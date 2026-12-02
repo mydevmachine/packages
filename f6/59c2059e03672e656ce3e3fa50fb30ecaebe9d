@@ -1,0 +1,25 @@
+packages/devmachine-skills/skills/create-devmachine-package/SKILL.md
+  s_18f1c106805a76::t_833f0a465b239d 61-94,104
+packages/devmachine-skills/skills/edit-devmachine-boards/SKILL.md
+  s_18f1c106805a76::t_58734552a07adc 3,31-37,65-68,71-74,81-83,89-90,191-351,361-366
+packages/devmachine-skills/skills/use-devmachine/SKILL.md
+  s_18f1c106805a76::t_992acac9342259 114-115,127-132
+scripts/lib/render_references.py
+  s_18f1c106805a76::t_eab78e4004d794 37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f659c2059e03672e656ce3e3fa50fb30ecaebe9d",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araujo <djalma@nossomos.cc>"
+    }
+  }
+}
