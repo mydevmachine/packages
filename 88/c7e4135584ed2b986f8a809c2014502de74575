@@ -1,0 +1,21 @@
+README.md
+  s_18f1c106805a76::t_572771b66f38f6 159-161
+packages/devmachine-app/README.md
+  s_18f1c106805a76::t_bf8958b119d112 38-43,51-58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "88c7e4135584ed2b986f8a809c2014502de74575",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araujo <djalma@nossomos.cc>"
+    }
+  }
+}
