@@ -1,0 +1,19 @@
+packages/devmachine-app/widgets/agent-approvals/widget.yml
+  s_18f1c106805a76::t_729a7e45bf3a7e 1-15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "570fe604e67008c33c6fbc0771c4f26c0cccc8c8",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araujo <djalma@nossomos.cc>"
+    }
+  }
+}
