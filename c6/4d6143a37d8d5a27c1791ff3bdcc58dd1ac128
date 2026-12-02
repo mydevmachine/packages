@@ -1,0 +1,35 @@
+README.md
+  s_18f1c106805a76::t_e00c77e7a5932c 118
+packages/app-themes/README.md
+  s_18f1c106805a76::t_a1a1ea3348b7c3 1-21
+packages/app-themes/package.yml
+  s_18f1c106805a76::t_2dcbb2abb1f273 1-9
+packages/app-themes/tasks/main.yml
+  s_18f1c106805a76::t_fd187051f97155 1-2
+packages/app-themes/themes/contrast-dark.yml
+  s_18f1c106805a76::t_f637049a1f1133 1-72
+packages/app-themes/themes/contrast-light.yml
+  s_18f1c106805a76::t_2d45dc9659a8aa 1-72
+packages/app-themes/themes/dracula.yml
+  s_18f1c106805a76::t_fbe924c263a049 1-72
+packages/app-themes/themes/github-dark.yml
+  s_18f1c106805a76::t_3d198b5ace9e98 1-72
+packages/app-themes/themes/github-light.yml
+  s_18f1c106805a76::t_df562e85e77ac8 1-72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c64d6143a37d8d5a27c1791ff3bdcc58dd1ac128",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araujo <djalma@nossomos.cc>"
+    }
+  }
+}
