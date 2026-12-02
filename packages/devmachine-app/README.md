@@ -35,12 +35,26 @@ Home:
 | `devmachine-app/summary` | wide | How many sessions, coding agent sessions and workspaces are open. |
 | `devmachine-app/machines` | large | Each machine, online or not, with its CPU, memory, disk and readiness. |
 | `devmachine-app/usage` | medium | One coding agent's usage windows, how much of each is used and when it resets. |
+| `devmachine-app/agent-approvals` | large | The coding agent sessions waiting for you, oldest first, with their options to answer. |
+| `devmachine-app/agent-sessions` | large | Every coding agent session and what it is doing: working, waiting for you, done or idle. |
+| `devmachine-app/agent-usage-summary` | medium | Tokens across your coding agents: today, the last seven days, per agent and per model. |
+| `devmachine-app/scheduled-tasks` | large | Each scheduled task: when it runs next and how its last run ended. |
+| `devmachine-app/quick-prompt` | wide | Send one prompt to a coding agent in a new chat and see where the answer went. |
+| `devmachine-app/pull-request-checks` | medium | Each open pull request with the state of its checks, the failing ones first. |
 
 `machines` and `usage` let you choose what they show: in the app, ⋯ →
 **Choose machines…** picks some machines (none picked shows them all),
 and ⋯ → **Choose coding agent…** picks the coding agent. From the terminal:
 `devmachine widgets set machines --board home --set machines=main,backup`.
 The app puts one `usage` card on Home for each coding agent you use.
+
+The last six need widget engine 1.9: the app from v0.13.0 and the CLI from
+v0.19.0. An older app shows "Needs a newer app" in their place, and an
+older CLI lists each as a problem that says to update. The app never
+places them on its own: add one from the "+" gallery on Home, or with
+`devmachine widgets add devmachine-app/agent-approvals`. In the approvals
+widget an answer goes out only after a tap on Confirm, unless the option
+plainly refuses.
 
 On a machine (needs this package added to that machine and synced):
 

@@ -1,6 +1,6 @@
 ---
 name: edit-devmachine-boards
-description: "Use when the person wants to change what the Devmachine macOS app shows: add, move, remove, resize, rename or retime a widget on Home, the sidebar, a session's Context tab (also called the context sidebar) or the menu bar, or make a new widget that shows a command's output, a web page, a coding agent's answer, a session's screen or a package's data. Triggers on requests like \"add a widget showing disk usage on main to my Context tab\", \"put the clock on my Home\", \"move usage above shortcuts\", \"show my open pull requests in the menu bar\", \"show only main in my machines widget\", \"refresh usage every 2 minutes\", \"remove the links section\", \"show my site's health on Home\", \"let my prompt widget search the web\", or \"what widgets can I add\". Not for writing a package's widget.yml for publishing (see create-devmachine-package) or for other CLI work (see use-devmachine)."
+description: "Use when the person wants to change what the Devmachine macOS app shows: add, move, remove, resize, rename or retime a widget on Home, the sidebar, a session's Context tab (also called the context sidebar) or the menu bar, add a page to Home, or make a new widget that shows a command's output, a web page, a coding agent's answer, a session's screen or a package's data, or that is a button, toggle, slider or dashboard tile. Triggers on requests like \"add a widget showing disk usage on main to my Context tab\", \"put the clock on my Home\", \"move usage above shortcuts\", \"show my open pull requests in the menu bar\", \"show only main in my machines widget\", \"refresh usage every 2 minutes\", \"remove the links section\", \"show my site's health on Home\", \"let my prompt widget search the web\", \"add a button on Home that restarts my server\", \"make a second Home page for monitoring\", \"show my waiting agents on Home\", or \"what widgets can I add\". Not for writing a package's widget.yml for publishing (see create-devmachine-package) or for other CLI work (see use-devmachine)."
 ---
 
 # Edit Devmachine boards
@@ -27,6 +27,13 @@ every 30 seconds. The menu bar popover's widgets run only while it is open. By
 default the title shows `devmachine-app/brand` and
 `devmachine-app/open-pull-requests`, and the menu bar popover the
 `pull-requests-panel` and `usage-panel` tabs.
+
+Home can have several pages. The first is `<config>/boards/home.yml`;
+every other is `<config>/boards/home/<name>.yml`, also with `surface:
+home`. `devmachine widgets pages` lists them, the first one as `home`.
+Only Home has pages. A page's name is lower case letters, digits and
+dashes, at most 32, and never `home`. The order of the pages and the one
+on screen are the app's own: the person changes them in the app.
 
 Find the configuration with `devmachine config path`: use the path it
 prints, without the note in parentheses after it (such as `(from env)`).
@@ -55,21 +62,32 @@ devmachine widgets add <package/widget> [--at x,y]          # Home only, in poin
 devmachine widgets move <id> --after <id> | --before <id> --board sidebar|context-sidebar|menubar|menubar-panel
 devmachine widgets remove <id> --board <area>
 devmachine widgets set <id> --board <area> [--title t] [--every d] [--set name=value]...
+devmachine widgets add <package/widget> --page <name>     # a page of Home; makes the page if it is not there
+devmachine widgets remove <id> --page <name>
+devmachine widgets set <id> --board home --page <name> [--title t] [--every d] [--set name=value]...
+devmachine widgets pages
 ```
 
+- `--page` reaches a page of Home other than the first. `add --page` on a
+  page with no file makes it, empty; `remove` and `set` need the page to
+  exist. On any other board `--page` is refused. To delete or reorder a
+  page, tell the person to right click its dot under Home in the app.
 - Prefer a widget from `widgets list` over writing one: it is checked,
   documented, and sized for its area.
 - Without `--at`, Home places the widget at the first free spot. Leave it
   to the CLI unless the person names a place.
 - On Home a widget is never taller than what it shows. A widget whose
   view grows (`app.summary`, `app.machines`, `app.harness-usage`, `text`,
-  `number`, `status`, `list`, `markdown`) gets `size: auto` from `widgets
+  `number`, `status`, `list`, `markdown`, `uptime`, `top`,
+  `app.agent-approvals`, `app.agent-sessions`, `app.scheduled-tasks`,
+  `app.pull-request-checks`) gets `size: auto` from `widgets
   add` and a frame of `{x, y, w}`, with no `h`: it is as tall as its
   content, so Machines grows with each machine. A widget with a set
   height (`size: custom` or a preset, with `h`) is capped at its content:
   `h` is the most it shows, never the least. A view that does not grow
   (`app.clock`, `gauge`, `sparkline`, `web`, `terminal`,
-  `app.pull-requests-panel`) keeps its `default_size`, and `--size auto`
+  `app.pull-requests-panel`, every control view, `stat`, `progress`,
+  `grid`, `timeseries`, `heatmap`, `log`) keeps its `default_size`, and `--size auto`
   on one is refused: pass the message on.
 - On Home, a widget that grows pushes the widgets under it down on
   screen only. Their stored `y` does not change. To put a widget back to
@@ -170,6 +188,167 @@ board with a problem is one the CLI refuses to change later.
   `widgets set --every`; pass the message on, never change the mode to
   get past it.
 
+## Agent widgets on Home
+
+`devmachine-app` ships six Home widgets the app draws from what it already
+knows about the coding agents. Add one with `widgets add`, like any other;
+nothing runs and nothing asks for approval.
+
+| Widget | What it shows |
+| --- | --- |
+| `devmachine-app/agent-approvals` | The sessions waiting for the person, with their options to answer |
+| `devmachine-app/agent-sessions` | Every agent session with its state |
+| `devmachine-app/agent-usage-summary` | Tokens across coding agents: today and the last seven days |
+| `devmachine-app/scheduled-tasks` | Each scheduled task's next run and last result |
+| `devmachine-app/quick-prompt` | A field that sends one prompt as a new chat |
+| `devmachine-app/pull-request-checks` | Each open pull request by the state of its checks |
+
+In the approvals widget an answer goes out only after a tap on a separate
+Confirm button, unless the option plainly refuses. Tell the person; it is
+on purpose, for a touch display.
+
+## Controls, dashboards and logs
+
+These views came with engine 1.9. Each example below is the `source` and
+`view` of an entry written in the board; the entry's other keys (`id`,
+`title`, `sizes`, and on Home `frame`, `size`, `minimized`, `z`) are as in
+"A widget written in the board". If `widgets validate` says it does not
+know the view, the CLI is older than 0.19.0: tell the person to run
+`devmachine update`. An app older than 0.13.0 refuses the board the same
+way.
+
+A control is a tile to press. `icon` is an SF Symbol name.
+
+```yaml
+# button: a press runs the source. every must be manual.
+source: {kind: command, run: say, args: [hello], every: manual}
+view: {kind: button, icon: speaker.wave.2.fill, label: Say hello}
+```
+
+Add `hold: true` to a button whose command ends or removes something: it
+then runs only after a one second hold.
+
+```yaml
+# toggle: the source reads the state; a press runs turn_on or turn_off.
+source: {kind: command, run: lamp, args: [state], every: 10s}
+view:
+  kind: toggle
+  icon: lightbulb.fill
+  is_on: '== "on"'
+  turn_on: {run: lamp, args: ["on"]}
+  turn_off: {run: lamp, args: ["off"]}
+```
+
+```yaml
+# slider: the source reads the number; set runs with the chosen value.
+source: {kind: command, run: volume, args: [get], every: 10s, parse: number}
+view:
+  kind: slider
+  icon: speaker.wave.2.fill
+  min: 0
+  max: 100
+  step: 5
+  unit: "%"
+  set: {run: 'volume set "$DM_INPUT_VALUE"', shell: true}
+```
+
+The value is never pasted into a shell line: with `shell: true` the
+command reads `$DM_INPUT_VALUE`; without it the value is one more word
+after `args`. No template stands for it.
+
+```yaml
+# select: the source reads which option is current; choosing one runs its command.
+source: {kind: command, run: fan, args: [speed], every: 10s}
+view:
+  kind: select
+  icon: fan
+  options:
+    - {label: "Off", value: 0, run: fan, args: ["0"]}
+    - {label: Low, value: 1, run: fan, args: ["1"]}
+    - {label: High, value: 2, run: fan, args: ["2"]}
+```
+
+Write a label YAML could read as true or false (`On`, `Off`, `Yes`, `No`)
+in quotes.
+
+```yaml
+# buttons: 1 to 12 buttons in one widget. It reads nothing, so the source is none.
+source: {kind: none}
+view:
+  kind: buttons
+  buttons:
+    - {label: Hello, icon: hand.wave, run: say, args: [hello]}
+    - {label: Calculator, icon: plus.forwardslash.minus, run: open, args: [-a, Calculator]}
+    - {label: Empty trash, icon: trash.fill, run: "rm -rf ~/.Trash/*", shell: true, hold: true}
+```
+
+```yaml
+# launcher: opens a web page, a session or a workspace. It runs nothing and never asks.
+source: {kind: none}
+view: {kind: launcher, icon: safari, url: "https://example.com/status"}
+```
+
+A dashboard view shows a number with its past, its goal or its parts.
+
+```yaml
+# stat: one number, its change over a window and its history.
+source: {kind: command, run: memory-used, every: 30s, parse: number}
+view: {kind: stat, format: bytes, window: 1h, good: down, warn: 12000000000}
+```
+
+```yaml
+# progress: a value against a goal, as a ring.
+source:
+  kind: command
+  run: disk-usage
+  every: 5m
+  parse: json
+view: {kind: progress, value: "{{json.used}}", goal: "{{json.total}}", format: bytes, warn: 80, crit: 95}
+```
+
+```yaml
+# uptime: a state checked on every run, drawn as a strip of slices.
+source: {kind: url, url: "https://example.com/health", every: 60s}
+view: {kind: uptime, ok: "< 300", warn: "< 500", window: 24h, slices: 48}
+```
+
+```yaml
+# grid: one coloured cell per item of a JSON list.
+source: {kind: command, run: service-states, every: 60s, parse: json}
+view: {kind: grid, items: "{{json.services}}", name: "{{item.name}}", state: "{{item.state}}"}
+```
+
+```yaml
+# top: the items of a JSON list, sorted, each with a bar.
+source: {kind: command, run: process-list, every: 30s, parse: json}
+view: {kind: top, name: "{{item.command}}", value: "{{item.cpu}}", unit: "%", limit: 5}
+```
+
+```yaml
+# timeseries: one value over 1h, 24h or 7d.
+source: {kind: command, run: api-latency, every: 30s, parse: json}
+view: {kind: timeseries, value: "{{json.p95}}", unit: ms, range: 24h}
+```
+
+```yaml
+# heatmap: activity by day, from a JSON list of dates and values.
+source: {kind: command, run: commits-by-day, every: 10m, parse: json}
+view: {kind: heatmap, date: "{{item.day}}", value: "{{item.commits}}", unit: commits}
+```
+
+```yaml
+# log: the last lines that match a pattern, with the matches marked.
+source: {kind: command, run: tail -n 500 /var/log/service.log, shell: true, every: 30s}
+view: {kind: log, pattern: "error|timeout", ignore_case: true, tail: 50}
+```
+
+The app keeps the history a `stat`, `timeseries` or `uptime` draws, and
+only while the widget is on screen: tell the person the past starts when
+they add it. A `log` pattern takes no lookahead and no backreference.
+
+A `web` view takes `border: false` to draw the page alone, with no card
+or title around it.
+
 ## Approval: tell the person, never work around it
 
 A widget written in a board that runs something — a `command`, `prompt`,
@@ -179,6 +358,12 @@ widget from a third-party package (`trust: third-party`).
 
 - After adding such a widget, tell the person it waits for their approval
   in the app, and what it will run.
+- A control is approved as a whole: one Allow covers every command of a
+  toggle (state, on, off), a button grid, a slider (state, `set` and the
+  range) and a select (state and every option). Changing any command, a
+  button's or option's `label` or order, a `hold`, or a slider's `min`,
+  `max` or `step` asks again, and until the person answers no press runs.
+  An icon, a title or a slider's value never asks again.
 - A prompt widget's `permission_mode` is part of what the person
   approves: changing it asks again. A mode that runs without any check
   shows a red warning on the card; tell the person before they see it.

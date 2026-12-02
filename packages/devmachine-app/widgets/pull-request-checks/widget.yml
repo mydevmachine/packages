@@ -1,0 +1,15 @@
+format: 1
+name: pull-request-checks
+summary: "Each open pull request with the state of its checks, the failing ones first."
+requires: {engine: ">= 1.9"}
+fits: [canvas]
+context: {}
+source:
+  kind: provider
+  name: app/pull-request-checks
+  with: {}
+  every: 60s
+view: {kind: app.pull-request-checks}
+sizes: [small, medium, large, tall]
+default_size: medium
+places: []

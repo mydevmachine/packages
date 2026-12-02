@@ -34,6 +34,7 @@ SKILLS = {
     "create-devmachine-package": [
         ("reference/package-format.md", "package-format.md"),
         ("reference/dns-provider-contract.md", "dns-provider-contract.md"),
+        ("reference/theme-format.md", "theme-format.md"),
         ("concepts/packages.md", "concepts/packages.md"),
         ("how-it-works/packages-on-many-systems.md", "multi-os.md"),
     ],

@@ -156,7 +156,9 @@ widgets: widgets
 ```
 
 `devmachine-app` ships the clock, summary and machines widgets for Home,
-a usage card for any coding harness, which you pick in the app, the
+a usage card for any coding harness, which you pick in the app, six
+agent widgets for Home (approvals, sessions, tokens, scheduled tasks, a
+quick prompt and pull request checks), the
 workspace list for the sidebar, the eight sections of the Context tab,
 and the mark, pull request count and two tabs of the menu bar.
 `claude-code` and `codex` each still ship their own `usage`. A widget

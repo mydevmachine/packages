@@ -1,0 +1,15 @@
+format: 1
+name: agent-approvals
+summary: "The coding agent sessions waiting for you, oldest first, with their options to answer."
+requires: {engine: ">= 1.9"}
+fits: [canvas]
+context: {}
+source:
+  kind: provider
+  name: app/agent-approvals
+  with: {}
+  every: 5s
+view: {kind: app.agent-approvals}
+sizes: [medium, large, wide, tall]
+default_size: large
+places: []

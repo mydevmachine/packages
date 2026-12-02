@@ -1,0 +1,15 @@
+format: 1
+name: agent-usage-summary
+summary: "Tokens across your coding agents: today, the last seven days, per agent and per model."
+requires: {engine: ">= 1.9"}
+fits: [canvas]
+context: {}
+source:
+  kind: provider
+  name: app/agent-usage-summary
+  with: {}
+  every: 60s
+view: {kind: app.agent-usage-summary}
+sizes: [small, medium, wide]
+default_size: medium
+places: []

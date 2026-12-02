@@ -1,0 +1,15 @@
+format: 1
+name: scheduled-tasks
+summary: "Each scheduled task: when it runs next and how its last run ended."
+requires: {engine: ">= 1.9"}
+fits: [canvas]
+context: {}
+source:
+  kind: provider
+  name: app/scheduled-tasks
+  with: {}
+  every: 5m
+view: {kind: app.scheduled-tasks}
+sizes: [medium, large, wide]
+default_size: large
+places: []

@@ -1,0 +1,15 @@
+format: 1
+name: agent-sessions
+summary: "Every coding agent session and what it is doing: working, waiting for you, done or idle."
+requires: {engine: ">= 1.9"}
+fits: [canvas]
+context: {}
+source:
+  kind: provider
+  name: app/agent-sessions
+  with: {}
+  every: 5s
+view: {kind: app.agent-sessions}
+sizes: [medium, large, tall]
+default_size: large
+places: []
