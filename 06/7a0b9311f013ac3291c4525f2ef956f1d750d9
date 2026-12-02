@@ -1,0 +1,31 @@
+packages/devmachine-skills/skills/create-devmachine-package/references/package-format.md
+  s_18f1c106805a76::t_6175508c46cbd5 271-288,439-441
+packages/devmachine-skills/skills/create-devmachine-package/references/theme-format.md
+  s_18f1c106805a76::t_e1de2ecd45d9ee 1-321
+packages/devmachine-skills/skills/edit-devmachine-boards/references/commands-widgets.md
+  s_18f1c106805a76::t_cd0dcf104f4337 9-10,13-14,17-24,36,177
+packages/devmachine-skills/skills/edit-devmachine-boards/references/concepts/widgets.md
+  s_18f1c106805a76::t_f48a441cd32b92 85-87
+packages/devmachine-skills/skills/edit-devmachine-boards/references/widget-format.md
+  s_18f1c106805a76::t_1a5dbdccf859e6 282-288,290,292-298,301,303-304,315-698,728,881,937-939,946,948-949,970,976-978,987,990-991,999-1000,1002-1004,1006,1009-1011,1013,1017-1021,1032,1050,1057,1077
+packages/devmachine-skills/skills/use-devmachine/references/commands.md
+  s_18f1c106805a76::t_97a445b850c78f 741-742,745-746,749-756,768,909,981-1023
+packages/devmachine-skills/skills/use-devmachine/references/troubleshooting.md
+  s_18f1c106805a76::t_5c242693b36d0c 2022,2104-2117
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "067a0b9311f013ac3291c4525f2ef956f1d750d9",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araujo <djalma@nossomos.cc>"
+    }
+  }
+}
