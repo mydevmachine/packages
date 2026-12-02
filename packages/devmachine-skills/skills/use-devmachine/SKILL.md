@@ -111,6 +111,8 @@ back to reading files instead.
 | List machines / servers | `devmachine machines list` |
 | List workspaces / accounts | `devmachine workspaces list` |
 | SSH aliases for my terminal / aliases stale | `devmachine aliases` (check with `devmachine doctor`, fix with `devmachine aliases --write`) |
+| What the macOS app shows: widgets, boards, the pages of Home | `devmachine widgets list`, `devmachine widgets pages` (the first page is `home`); to change one, use the `edit-devmachine-boards` skill |
+| Which themes the macOS app can wear beyond its own three | `devmachine themes list`; check your own with `devmachine themes validate`, read the format with `devmachine themes schema` |
 | Update everything / is devmachine up to date / upgrade | `devmachine update` (updates the CLI, packages pin and skills, runs doctor and `sync --check`, then asks before syncing) |
 | Update only the CLI binary, nothing else | `devmachine update --cli-only` |
 | Apply pending changes to the server | `devmachine sync` |
@@ -121,6 +123,12 @@ during a run, and `acceptEdits` refuses connectors such as Linear or email.
 `--yes` on the first task in a workspace adds the `scheduled` package and syncs
 its machine. Times are in the person's timezone; pass `--timezone` when it
 differs from this computer's.
+
+`widgets` and `themes` are local only: they never connect to a machine.
+A theme comes from a package, the pinned release's or one in the
+configuration folder with `themes:` in its `package.yml`; the person picks
+it in the app, in Settings → Appearance → Theme. To write one, use the
+`create-devmachine-package` skill.
 
 Use the CLI as the source of truth. Do not replace a missing CLI operation with
 ad-hoc SSH or an old Ansible repository without first identifying the missing

@@ -58,6 +58,40 @@ A machine runs Debian, Ubuntu, Arch Linux or macOS. Write one package, never
 - Check, never guess: `ansible-doc <module>`, docs.ansible.com,
   `apt-cache policy`, `pacman -Si`, `brew info`, `port info`.
 
+## A package that carries themes
+
+A package can carry looks for the macOS app. Nothing in a theme runs, so
+the app never asks before using one.
+
+```yaml
+format: 1
+name: acme-look
+scope: workspace
+summary: The Acme team's look for the app.
+themes: themes
+```
+
+- Each `.yml` directly inside that folder is one theme, named
+  `<package>/<file name without .yml>`. Write it from the whole example
+  in `references/theme-format.md`; do not invent a colour name.
+- A package with only themes is still an Ansible role: its
+  `tasks/main.yml` can be an empty list.
+- It needs no `requires.cli`: a CLI from before themes ignores `themes:`.
+- Check it with `devmachine themes validate <config-dir>/packages/<name>`,
+  which says what is wrong and on which line; a theme whose text would be
+  hard to read is refused. `devmachine themes schema` prints every colour
+  name, and `devmachine themes list` then shows the theme.
+- The person picks it in the app: Settings → Appearance → Theme.
+
+## A package that carries widgets
+
+`widgets: widgets` in `package.yml` names a folder of `widget.yml` files;
+the format is in the `edit-devmachine-boards` skill's
+`references/widget-format.md`. A `widget.yml` that uses a view, the `none`
+source kind or `border` from engine 1.9 (a button, toggle, slider, select,
+button grid, launcher, a dashboard view, `log`, an agent view) must say
+`requires: {engine: ">= 1.9"}`; `packages validate` refuses it otherwise.
+
 ## Reference
 
 Read the matching file under `references/` before guessing at the manifest
@@ -67,6 +101,7 @@ format:
 | --- | --- |
 | The package manifest format (`package.yml`, `needs`, `kind`, `entrypoint`) | `references/package-format.md` |
 | Writing a DNS provider package | `references/dns-provider-contract.md` |
+| Writing a theme: every colour, the radii, the contrast rules, each error | `references/theme-format.md` |
 | How scope, ordering, and overrides work | `references/concepts/packages.md` |
 | One package on Debian, Ubuntu, Arch Linux and macOS: the vars chain, package names, traps | `references/multi-os.md` |
 
