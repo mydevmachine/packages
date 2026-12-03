@@ -115,6 +115,7 @@ What works on each system is on the
 | Package | Scope | What it does |
 | --- | --- | --- |
 | [`devmachine-app`](packages/devmachine-app/README.md) | machine | What the [Devmachine macOS app](https://mydevmachine.sh/app/) asks a machine for. |
+| [`app-themes`](packages/app-themes/README.md) | workspace | Five more looks for the app: Dracula, GitHub dark and light, and two high contrast themes. Never added to a machine. |
 | [`mac-brew`](packages/mac-brew/README.md) | machine | Installs Homebrew taps, formulae and casks from lists. |
 | [`mac-mise`](packages/mac-mise/README.md) | machine | Installs mise's global tools from a list. |
 | [`mac-ports`](packages/mac-ports/README.md) | machine | Installs MacPorts ports from a list. |
