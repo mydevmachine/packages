@@ -11,6 +11,8 @@ show beside them in Settings → Appearance → Theme.
 | `app-themes/github-light` | White content, a pale grey frame, a blue accent. |
 | `app-themes/contrast-dark` | Pure black, white text, heavy edges, a yellow accent. |
 | `app-themes/contrast-light` | Pure white, black text, heavy edges, a deep blue accent. |
+| `app-themes/yellowmandu` | Black window, near-black panels, quiet status colours, a yellow accent. |
+| `app-themes/obsidian-gold` | Near-black neutral surfaces, hairline edges and a muted gold accent. |
 
 Nothing is installed on a machine: a theme changes only the app on your
 computer, so this package has no tasks and is never added to a machine or
