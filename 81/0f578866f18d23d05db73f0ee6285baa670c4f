@@ -1,0 +1,25 @@
+README.md
+  s_18f1c106805a76::t_0b6eb7b41d9ff9 118
+packages/app-themes/README.md
+  s_18f1c106805a76::t_8ef7c69e3addc7 14-15
+packages/app-themes/themes/obsidian-gold.yml
+  s_18f1c106805a76::t_cfc78ae95b7d32 1-89
+packages/app-themes/themes/yellowmandu.yml
+  s_18f1c106805a76::t_c8ca01c5be1529 1-89
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "810f578866f18d23d05db73f0ee6285baa670c4f",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araujo <djalma@nossomos.cc>"
+    }
+  }
+}
