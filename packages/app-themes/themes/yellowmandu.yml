@@ -1,0 +1,89 @@
+# Near-black panels on a black window, pale text and a warm yellow accent.
+format: 1
+name: yellowmandu
+title: YellowMandu
+summary: Black window, near-black panels, quiet status colours and a yellow accent
+appearance: dark
+colors:
+  # Surfaces, from the back to the front.
+  content: "#0C0D10"
+  sidebar: "#121318"
+  surface: "#17181B"
+  inset: "#000000"
+  glass: "#0C0D1080"
+  # Text.
+  ink: "#F7F8F8"
+  text: "#D0D3D8"
+  muted: "#8A8F98"
+  # Tints laid over a surface.
+  hover: "#FFFFFF0A"
+  selection: "#FFFFFF14"
+  active: "#FFFFFF18"
+  stripe: "#FFFFFF06"
+  band: "#FFFFFF08"
+  skeleton: "#FFFFFF12"
+  divider: "#FFFFFF0F"
+  stroke: "#FFFFFF1F"
+  shade: "#000000"
+  # Accent.
+  accent: "#E8C468"
+  on_accent: "#08090A"
+  link: "#77D4FF"
+  # Status.
+  success: "#5BCB8A"
+  warning: "#E9A04B"
+  danger: "#EE6A6A"
+  caution: "#D9BD7E"
+  info: "#77B8FF"
+  special: "#A685FF"
+  code: "#FEE685"
+  danger_fill: "#C93A40"
+  on_danger: "#FFFFFF"
+  # The wallpaper behind Home.
+  wallpaper_dim: "#000000"
+  on_wallpaper: "#FFFFFF"
+  wallpaper_top: "#1A1B1E"
+  wallpaper_bottom: "#050506"
+radii:
+  terminal: 6
+  key_cap: 5
+  row: 8
+  control: 8
+  tile: 9
+  pill: 10
+  toast: 12
+  panel: 14
+  card: 16
+  bubble: 20
+terminal:
+  foreground: "#D0D3D8"
+  background: "#0C0D10"
+  cursor: "#E8C468"
+  selection: "#3A3320"
+  ansi:
+    - "#1A1B1E"
+    - "#EE6A6A"
+    - "#5BCB8A"
+    - "#E8C468"
+    - "#77B8FF"
+    - "#A685FF"
+    - "#77D4FF"
+    - "#D0D3D8"
+    - "#62666D"
+    - "#FFA3A3"
+    - "#8FE0B0"
+    - "#F2D58E"
+    - "#A9D0FF"
+    - "#C4B0FF"
+    - "#A6E3FF"
+    - "#F7F8F8"
+syntax:
+  text: "#D0D3D8"
+  comment: "#6F747D"
+  keyword: "#E8C468"
+  string: "#8FE0B0"
+  number: "#F2D58E"
+  type: "#FEE685"
+  function: "#77D4FF"
+  variable: "#FFA3A3"
+  constant: "#A685FF"
