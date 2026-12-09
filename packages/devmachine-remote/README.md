@@ -1,5 +1,18 @@
 # devmachine-remote
 
+> **Warning: install this only on a machine the internet cannot reach, and
+> at your own risk.**
+>
+> The account this package sets up holds a key that your workspaces accept.
+> Put it on a computer at home or at the office, behind a router, reachable
+> only through your private network. **Never install it on a server with a
+> public address**, such as a VPS: whoever breaks into that server reaches
+> every workspace you allowed, and can run commands in them.
+>
+> You choose to run it. It widens how your workspaces can be reached, and no
+> setting makes that risk zero. If you are not sure the machine is private,
+> do not install it.
+
 Makes one account a [Devmachine Remote](https://mydevmachine.sh/how-it-works/devmachine-remote/):
 a second computer that answers for you, so a phone or another program can
 start and drive sessions in your workspaces while your own computer is off.

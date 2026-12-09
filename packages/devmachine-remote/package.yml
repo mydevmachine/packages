@@ -6,7 +6,9 @@ category: Access
 summary: >-
   Makes this account a Devmachine Remote: it keeps `devmachine remote serve`
   running with a key and tokens of its own, so a phone or another program can
-  reach your workspaces while your own computer is off.
+  reach your workspaces while your own computer is off. Only for a machine
+  the internet cannot reach, never a server with a public address, and at
+  your own risk.
 
 needs: [workspace]
 
