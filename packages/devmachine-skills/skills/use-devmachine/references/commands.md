@@ -1212,6 +1212,161 @@ reads, and its shape is stable:
 See [session indicators](https://mydevmachine.sh/how-it-works/session-indicators/) for how
 `busy` and `attention` are decided.
 
+### sessions new, send, screen, keys, kill
+
+```
+devmachine sessions new <workspace> <name> [--dir folder] [--command text]
+devmachine sessions send <workspace> <name> <text | -> [--no-enter]
+devmachine sessions screen <workspace> <name> [--lines n]
+devmachine sessions keys <workspace> <name> <key>...
+devmachine sessions kill <workspace> <name>
+```
+
+These drive a session without opening it, so a script or another program can
+do what you do at the keyboard.
+
+- `new` starts a detached session. `--dir` is the folder it starts in, the
+  account's home when left out; `~` is the workspace's home. `--command` is
+  typed into the new session and sent, for example `--command claude`. A name
+  that is already a session is refused.
+- `send` types the text and presses Return. A text of `-` is read from
+  standard input, which suits a long prompt. `--no-enter` types the text and
+  leaves it unsent.
+- `screen` prints what the session shows, reaching 300 lines back. `--lines`
+  changes how far, up to 5000. With `--format json` the answer is
+  `{"workspace", "name", "screen"}`.
+- `keys` presses keys by name, for what text cannot say: `Enter`, `Escape`,
+  `Tab`, `BTab`, `BSpace`, `Space`, `Up`, `Down`, `Left`, `Right`, `Home`,
+  `End`, `PageUp`, `PageDown`, and `C-` with a letter, such as `C-c`. Up to 32
+  in one call.
+- `kill` ends the session and every program in it.
+
+A session name holds only letters, digits, `_` and `-`. A name is matched
+whole: `web` never reaches `web-2`.
+
+What you send is typed into whatever the session is running. In a shell it
+runs as a command in that workspace, so `send` can do there what `run
+--workspace` can.
+
+## remote
+
+```
+devmachine remote status [--remote name]
+devmachine remote allow <workspace>... [--from address] [--remote name]
+devmachine remote deny <workspace>... [--remote name]
+devmachine remote push [--remote name]
+devmachine remote pair <client> [--remote name]
+devmachine remote revoke <client> [--remote name]
+devmachine remote serve [--listen 127.0.0.1:7433] [--token-file path] [--allow-login login]...
+                        [--identity key] [--gate]
+devmachine remote token add <name> --token-file path
+devmachine remote token rm <name> --token-file path
+devmachine remote token list --token-file path
+```
+
+> **Warning:** install a Remote only on a machine the internet cannot reach,
+> never on a server with a public address, and at your own risk. See
+> [the guide](https://mydevmachine.sh/guides/devmachine-remote/).
+
+Devmachine Remote is a second computer that answers for you while yours is
+off. The `devmachine-remote` package sets one up on a workspace of its own;
+[the guide](https://mydevmachine.sh/guides/devmachine-remote/) walks through it, and
+[Devmachine Remote](https://mydevmachine.sh/how-it-works/devmachine-remote/) says what protects
+it.
+
+The first six commands run on your own computer and manage a Remote:
+
+- `status` says whether it is up, the address clients call, the workspaces it
+  reaches and the clients that have a token.
+- `allow` lets it reach workspaces. It adds the `devmachine-remote-gate`
+  package to each, with the Remote's public key and the only address that key
+  is accepted from, and sends the Remote its new list. The machine changes on
+  its next sync. `--from` is that address, when it is not the Remote's own in
+  your tailnet.
+- `deny` takes it out of a workspace's list and tells the Remote, which stops
+  asking at once. The key leaves the workspace on the next sync.
+- `push` sends the Remote its list again: the workspaces that let it in, the
+  machines they are on, and the host key you trusted for each. It is never
+  told about anything else in your configuration. `allow` and `deny` push for
+  you.
+- `pair` makes a token for a new client and prints it, once, with the
+  address. `revoke` takes a client's token away.
+
+`--remote` names the Remote by its workspace, when there is more than one.
+
+### remote serve, remote token
+
+These run on the Remote itself, and the package starts them for you.
+
+`remote serve` answers the read and session commands over HTTP, as JSON.
+
+It refuses to start unless all of this holds:
+
+- The address is a loopback one. Publish the port inside your tailnet with
+  `tailscale serve`; `remote serve` itself never listens where another computer can
+  reach it.
+- There is a token file, readable only by its owner, or a token of at least
+  32 characters in `DEVMACHINE_REMOTE_TOKEN`.
+
+Each client that calls has a token of its own, so one can be taken away
+without the others noticing. `remote token add <name>` makes one and prints
+it, once: the file keeps only its SHA-256, as a line `name sha256:<hex>`.
+`remote token rm <name>` takes it away and `remote token list` names the
+clients. They work on the file on the computer `remote serve` runs on, and
+take effect on the next call, with no restart. A file may also hold one bare
+token of 32 characters or more, which is the client `default`.
+
+Every call carries `Authorization: Bearer <token>`. `--allow-login` limits
+the answer to the tailnet logins you name, as `tailscale serve` reports the
+caller, and can repeat.
+
+`--identity` is a private key to log in to the workspaces with, in place of
+the one the configuration names for each machine. A Remote has a key of its
+own, so its copy of your configuration can stay the same as yours.
+
+`--gate` says that key opens only the gate the `devmachine-remote-gate`
+package installs in a workspace, and not a shell. Each call is then sent as
+one of the gate's own commands. A workspace without that package refuses the
+login. Stats are not read through a gate, and answer `501`.
+
+| Call | Answers |
+| --- | --- |
+| `GET /v1/health` | `{"ok": true, "version"}` |
+| `GET /v1/machines` | `{"machines"}`, as `machines list --format json` |
+| `GET /v1/workspaces` | `{"workspaces"}`, as `workspaces list --format json` |
+| `GET /v1/sessions?workspace=name` | `{"workspaces"}`, as `sessions --json`; `workspace` can repeat |
+| `GET /v1/machines/{machine}/stats` | as `stats --format json` |
+| `POST /v1/workspaces/{workspace}/sessions` | starts a session; body `{"name", "directory", "command"}` |
+| `POST /v1/workspaces/{workspace}/sessions/{name}/input` | types into it, body `{"text", "submit"}`, or presses keys, body `{"keys"}` |
+| `POST /v1/workspaces/{workspace}/run` | runs one command outside any session; body `{"command", "timeout_seconds"}`, answers `{"output", "exit_code", "truncated"}` |
+| `GET /v1/workspaces/{workspace}/sessions/{name}/screen?lines=n` | `{"workspace", "name", "screen"}` |
+| `DELETE /v1/workspaces/{workspace}/sessions/{name}` | ends it |
+
+A call that fails answers `{"error": {"kind", "message"}}`:
+
+| Status | `kind` | Meaning |
+| --- | --- | --- |
+| 400 | `bad-request`, `bad-name`, `bad-key` | the body, the session name or a key is not what the call reads |
+| 401 | `unauthorized` | no token, or the wrong one |
+| 403 | `forbidden` | the tailnet login is not one `--allow-login` names |
+| 404 | `not-configured`, `session-not-found` | no such machine, workspace or session |
+| 409 | `session-exists` | the name is already a session |
+| 501 | `unavailable` | the call is left out by how `remote serve` was started |
+| 502 | `machine-error` | the machine could not be reached or refused |
+| 503 | `no-configuration`, `unavailable` | the server has no configuration it can read, or cannot read its tokens |
+| 504 | `timeout` | the machine did not answer in 30 seconds |
+
+It reads the configuration again on each call, so a change to it needs no
+restart; until there is one it can read, a call answers `503` with
+`no-configuration`. It writes one line per call to standard error: the time,
+the method, the path, the status, how long it took, the client the token
+belongs to and the caller's tailnet login. It never writes a body, a query or
+a token.
+
+It answers nothing that changes how a machine is set up: there is no call for
+`sync`, `expose`, `dns` or `credentials`, and nothing runs as the
+administrative account.
+
 ## scheduled
 
 ```
