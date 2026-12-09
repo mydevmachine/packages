@@ -10,6 +10,8 @@
 #   devmachine-remote-gate 1 send <name> <0|1>      stdin: the text; 1 presses Return
 #   devmachine-remote-gate 1 screen <name> <lines>
 #   devmachine-remote-gate 1 kill <name>
+#   devmachine-remote-gate 1 keys <name> <key>...   Escape, C-c and the like
+#   devmachine-remote-gate 1 run                    stdin: one command
 #   true                                            the CLI's login check
 #
 # What it prints is what the CLI's own scripts print, so the CLI reads both
@@ -31,16 +33,19 @@ refuse() {
 	exit 64
 }
 
+# only says whether a word holds nothing but the characters given. The
+# check runs in the C locale: in others, a range such as a-z also takes
+# capitals and accented letters.
+only() {
+	[ -n "$1" ] && [ -z "$(printf '%s' "$1" | LC_ALL=C tr -d "$2")" ]
+}
+
 plain() {
-	case "$1" in
-	'' | *[!A-Za-z0-9_-]*) refuse "a session name holds only letters, digits, _ and -" ;;
-	esac
+	only "$1" 'A-Za-z0-9_-' || refuse "a session name holds only letters, digits, _ and -"
 }
 
 number() {
-	case "$1" in
-	'' | *[!0-9]*) refuse "not a number" ;;
-	esac
+	only "$1" '0-9' || refuse "not a number"
 }
 
 need_tmux() {
@@ -153,6 +158,41 @@ kill)
 	need_tmux
 	need_session "$1"
 	tmux kill-session -t "=$1"
+	;;
+keys)
+	[ "$#" -ge 2 ] && [ "$#" -le 33 ] || refuse "keys takes a name and 1 to 32 keys"
+	plain "$1"
+	name=$1
+	shift
+	for key in "$@"; do
+		case "$key" in
+		Enter | Escape | Tab | BTab | BSpace | Space | Up | Down | Left | Right | Home | End | PageUp | PageDown) ;;
+		C-?) only "${key#C-}" 'a-z' || refuse "not a key that can be pressed" ;;
+		*) refuse "not a key that can be pressed" ;;
+		esac
+	done
+	note "keys $name"
+	need_tmux
+	need_session "$name"
+	tmux send-keys -t "=$name:" "$@"
+	;;
+run)
+	# Not a wider door than `send`: text typed into a shell already runs
+	# there. This one gives the output and the exit code back. It runs under
+	# the account's own login shell, so it finds what a session finds. The
+	# exit code goes through a file because the pipe that cuts the output
+	# gives back only its last command's code.
+	[ "$#" -eq 0 ] || refuse "run takes nothing"
+	text=$(cat)
+	[ -n "$text" ] || refuse "run needs a command"
+	note "run"
+	t=$(mktemp) || exit 1
+	{
+		"${SHELL:-/bin/sh}" -lc "$text" </dev/null 2>&1
+		echo $? >"$t"
+	} | head -c 1048577
+	printf '\n@@EXIT@@ %s\n' "$(cat "$t")"
+	rm -f "$t"
 	;;
 *)
 	refuse "no such command"

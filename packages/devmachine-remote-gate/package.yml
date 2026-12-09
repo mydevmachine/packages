@@ -3,9 +3,9 @@ name: devmachine-remote-gate
 scope: workspace
 category: Access
 summary: >-
-  Lets a Devmachine Remote start, type into, read and end this account's
-  tmux sessions, and nothing else: its key opens a fixed list of commands
-  instead of a shell.
+  Lets a Devmachine Remote drive this account's tmux sessions and run a
+  command in it, through a fixed list of commands instead of a shell, and
+  only from the addresses you name.
 
 needs: [workspace]
 

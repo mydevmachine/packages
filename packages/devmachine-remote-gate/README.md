@@ -1,12 +1,13 @@
 # devmachine-remote-gate
 
 Lets a [Devmachine Remote](https://mydevmachine.sh/how-it-works/devmachine-remote/)
-drive this account's tmux sessions, and nothing else.
+drive this account's tmux sessions and run a command in it, without a shell
+of its own.
 
 A Remote is a second computer that answers for you while yours is off. It
 logs in to a workspace with a key of its own. This package is what that key
 is allowed to do: sshd runs `devmachine-remote-gate` in place of whatever the
-key asks for, and the gate knows five commands.
+key asks for, and the gate knows the commands below.
 
 | Command | What it does |
 | --- | --- |
@@ -15,6 +16,8 @@ key asks for, and the gate knows five commands.
 | `send <name> <0\|1>` | types text into one; `1` presses Return |
 | `screen <name> <lines>` | prints what one shows |
 | `kill <name>` | ends one |
+| `keys <name> <key>...` | presses named keys in one, such as `Escape` or `C-c` |
+| `run` | runs one command outside any session and gives back its output and exit code |
 
 Anything else is refused and noted in the system log under
 `devmachine-remote-gate`. The key gets no terminal, no forwarding and no file

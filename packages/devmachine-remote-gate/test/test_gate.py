@@ -73,6 +73,8 @@ class Gate(unittest.TestCase):
             "devmachine-remote-gate 1 screen web -5",
             "devmachine-remote-gate 1 screen web 1;id",
             "devmachine-remote-gate 1 new *",
+            "devmachine-remote-gate 1 new caf\u00e9",
+            "devmachine-remote-gate 1 screen web \u0663",
         ]:
             result = self.gate(command)
             self.assertEqual(result.returncode, 64, "%r was not refused: %s" % (command, result.stdout))
@@ -107,6 +109,50 @@ class Gate(unittest.TestCase):
         for command in ["kill web", "screen web 10", "send web 1"]:
             self.assertEqual(self.ok("devmachine-remote-gate 1 " + command, "x").strip(), "@@NOT_FOUND@@")
         self.ok("devmachine-remote-gate 1 screen web-2 10")
+
+    def test_keys_stop_a_command_and_only_named_keys_pass(self):
+        self.ok("devmachine-remote-gate 1 new web", "\nsleep 300\n")
+        time.sleep(0.5)
+        self.assertEqual(self.ok("devmachine-remote-gate 1 keys web C-c"), "")
+        self.ok("devmachine-remote-gate 1 send web 1", "echo after-$((2+2))")
+        self.assertIn("after-4", self.screen("web", "after-4"))
+        self.assertEqual(self.ok("devmachine-remote-gate 1 keys gone Enter").strip(), "@@NOT_FOUND@@")
+        for command in [
+            "keys web",
+            "keys web kill-server",
+            "keys web Enter -X",
+            "keys web C-C",
+            "keys web C-\u00e9",
+            "keys web C-cc",
+            "keys web x",
+            "keys web " + " ".join(["Enter"] * 33),
+        ]:
+            self.assertEqual(self.gate("devmachine-remote-gate 1 " + command).returncode, 64, command)
+
+    def test_run_gives_the_output_and_the_exit_code_back(self):
+        out = self.ok("devmachine-remote-gate 1 run", "echo \"it's out\"; echo err >&2; exit 7")
+        self.assertIn("it's out\nerr\n", out)
+        self.assertTrue(out.endswith("\n@@EXIT@@ 7\n"), out)
+        self.assertEqual(self.gate("devmachine-remote-gate 1 run").returncode, 64)
+        self.assertEqual(self.gate("devmachine-remote-gate 1 run now", "id").returncode, 64)
+
+    def test_a_long_output_is_cut(self):
+        out = self.ok("devmachine-remote-gate 1 run", "yes 0123456789 | head -c 3000000")
+        body = out.rsplit("\n@@EXIT@@ ", 1)[0]
+        self.assertEqual(len(body), 1048577)
+
+    def test_a_long_text_arrives_whole(self):
+        got = os.path.join(self.dir, "got")
+        self.ok("devmachine-remote-gate 1 new long", "\nstty -icanon -echo; cat > %s\n" % got)
+        time.sleep(0.5)
+        text = "0123456789" * 20000
+        self.ok("devmachine-remote-gate 1 send long 0", text)
+        for _ in range(50):
+            if os.path.exists(got) and os.path.getsize(got) == len(text):
+                break
+            time.sleep(0.2)
+        with open(got, encoding="utf-8") as handle:
+            self.assertEqual(handle.read(), text)
 
     def test_a_new_session_with_no_folder_starts_at_home(self):
         self.ok("devmachine-remote-gate 1 new web", "\npwd\n")
