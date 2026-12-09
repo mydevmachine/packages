@@ -1,0 +1,75 @@
+---
+# check_mode makes the user module only read: it never creates the account,
+# and a missing one just leaves no home in the result.
+- name: Read the account's home and group
+  ansible.builtin.user:
+    name: "{{ devmachine_workspace.user }}"
+  check_mode: true
+  changed_when: false
+  register: devmachine_account
+
+# Each value ends up inside one line of authorized_keys, between quotes. A
+# quote, a space or a line break in the wrong place would end the options
+# early and leave the key able to open a shell, so they are refused here
+# rather than escaped.
+- name: Check each Remote is written so its key stays behind the gate
+  ansible.builtin.assert:
+    quiet: true
+    that:
+      - devmachine_remote_gate_remote.name is match('^[A-Za-z0-9_-]+$')
+      - devmachine_remote_gate_remote.from is match('^[A-Za-z0-9.:,/*?!_-]+$')
+      - devmachine_remote_gate_remote.key is match('^(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp(256|384|521)|sk-ssh-ed25519@openssh\.com|sk-ecdsa-sha2-nistp256@openssh\.com) [A-Za-z0-9+/=]+( .*)?$')
+      - "'\n' not in devmachine_remote_gate_remote.key"
+    fail_msg: >-
+      The Remote "{{ devmachine_remote_gate_remote.name | default('?') }}" in
+      devmachine-remote-gate.remotes is not usable. `name` holds letters,
+      digits, - and _. `from` is one or more addresses or patterns separated
+      by commas, with no spaces or quotes. `key` is one public key line, such
+      as `ssh-ed25519 AAAA...`, with no options before it.
+  loop: "{{ devmachine_remote_gate_remotes }}"
+  loop_control:
+    loop_var: devmachine_remote_gate_remote
+    label: "{{ devmachine_remote_gate_remote.name | default('?') }}"
+
+# On PATH, not under the role: authorized_keys names this path, and a path
+# into /opt/devmachine changes with where the package came from. A new Mac
+# has no /usr/local/bin. No owner or mode on the directory: on an Intel Mac
+# it can be Homebrew's, and taking it back for root would break Homebrew.
+- name: Make sure /usr/local/bin exists
+  become: true
+  ansible.builtin.file:
+    path: /usr/local/bin
+    state: directory
+
+# Root's, so the account it guards cannot rewrite what its own key runs.
+- name: Install the gate
+  become: true
+  ansible.builtin.copy:
+    src: devmachine-remote-gate
+    dest: "{{ devmachine_remote_gate_path }}"
+    owner: root
+    group: "{{ 'wheel' if ansible_facts['system'] == 'Darwin' else 'root' }}"
+    mode: "0755"
+
+# One block, written whole. This package is the only writer of these lines,
+# so the list is the truth: a Remote taken out of it loses its key on the next
+# sync, and an empty list takes the block away. That is the opposite of the
+# keys the workspace package copies, which are never removed, and on purpose:
+# those are how you get in, these are how something else does.
+#
+# `restrict` turns off the terminal, forwarding and the user's rc file.
+# `command` replaces whatever the key asks for with the gate.
+- name: Let each Remote reach the gate, and only the gate
+  become: true
+  ansible.builtin.blockinfile:
+    path: "{{ devmachine_remote_gate_home }}/.ssh/authorized_keys"
+    marker: "# {mark} devmachine-remote-gate"
+    block: |-
+      {% for remote in devmachine_remote_gate_remotes %}
+      restrict,from="{{ remote.from }}",command="{{ devmachine_remote_gate_path }}" {{ remote.key.split(' ')[0] }} {{ remote.key.split(' ')[1] }} devmachine-remote:{{ remote.name }}
+      {% endfor %}
+    state: "{{ 'present' if devmachine_remote_gate_remotes | length > 0 else 'absent' }}"
+    create: "{{ devmachine_remote_gate_remotes | length > 0 }}"
+    owner: "{{ devmachine_workspace.user }}"
+    group: "{{ devmachine_account.group | default(omit) }}"
+    mode: "0600"

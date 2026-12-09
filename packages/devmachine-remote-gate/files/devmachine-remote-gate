@@ -1,0 +1,156 @@
+#!/bin/sh
+# The only program a Devmachine Remote's key can run in this account. sshd
+# starts it in place of whatever the Remote asked for (`command=` in
+# authorized_keys) and leaves the request in SSH_ORIGINAL_COMMAND. The request
+# is read as words and matched against the list below; it is never handed to
+# a shell.
+#
+#   devmachine-remote-gate 1 sessions
+#   devmachine-remote-gate 1 new <name>             stdin: folder, then the command
+#   devmachine-remote-gate 1 send <name> <0|1>      stdin: the text; 1 presses Return
+#   devmachine-remote-gate 1 screen <name> <lines>
+#   devmachine-remote-gate 1 kill <name>
+#   true                                            the CLI's login check
+#
+# What it prints is what the CLI's own scripts print, so the CLI reads both
+# the same way.
+set -u
+set -f
+
+# A forced command gets sshd's own short PATH, which on a Mac has no tmux.
+PATH="$PATH:/usr/local/bin:/opt/homebrew/bin:/opt/local/bin"
+export PATH
+
+note() {
+	logger -t devmachine-remote-gate -- "$1" 2>/dev/null || true
+}
+
+refuse() {
+	note "refused: $1"
+	echo "devmachine-remote-gate: $1" >&2
+	exit 64
+}
+
+plain() {
+	case "$1" in
+	'' | *[!A-Za-z0-9_-]*) refuse "a session name holds only letters, digits, _ and -" ;;
+	esac
+}
+
+number() {
+	case "$1" in
+	'' | *[!0-9]*) refuse "not a number" ;;
+	esac
+}
+
+need_tmux() {
+	command -v tmux >/dev/null 2>&1 || {
+		echo "@@NO_TMUX@@"
+		exit 0
+	}
+}
+
+need_session() {
+	tmux has-session -t "=$1" 2>/dev/null || {
+		echo "@@NOT_FOUND@@"
+		exit 0
+	}
+}
+
+# -l keeps tmux from reading typed text such as Up or C-c as a key name.
+# Return waits for the text to settle: a coding agent reads text and Return
+# that land together as a paste, and keeps the Return as a new line.
+type_text() {
+	tmux send-keys -t "=$1:" -l -- "$2" || exit 1
+	if [ "$3" = 1 ]; then
+		sleep 0.4
+		tmux send-keys -t "=$1:" Enter || exit 1
+	fi
+}
+
+# shellcheck disable=SC2086
+set -- ${SSH_ORIGINAL_COMMAND-}
+
+[ "$#" -gt 0 ] || refuse "this key opens no shell"
+if [ "$#" -eq 1 ] && [ "$1" = true ]; then
+	exit 0
+fi
+[ "$1" = devmachine-remote-gate ] || refuse "this key runs only the gate's own commands"
+[ "${2-}" = 1 ] || refuse "this gate speaks version 1"
+
+[ "$#" -ge 3 ] || refuse "no command"
+verb=$3
+shift 3
+
+tab=$(printf '\t')
+
+case "$verb" in
+sessions)
+	[ "$#" -eq 0 ] || refuse "sessions takes nothing"
+	note "sessions"
+	need_tmux
+	echo "@@NOW@@"
+	date +%s
+	echo "@@SESSIONS@@"
+	tmux -u list-sessions -F "#{session_name}${tab}#{session_windows}${tab}#{session_created}${tab}#{session_activity}${tab}#{session_alerts}${tab}#{pane_current_command}${tab}#{pane_current_path}" 2>/dev/null
+	echo "@@PANES@@"
+	tmux -u list-panes -a -F "#{session_name}${tab}#{pane_current_command}${tab}#{pane_pid}${tab}#{window_activity}" 2>/dev/null
+	echo "@@PS@@"
+	ps -A -o pid=,ppid=,comm= 2>/dev/null
+	echo "@@GIT@@"
+	tmux -u list-panes -a -F "#{pane_current_path}" 2>/dev/null | sort -u | while IFS= read -r p; do
+		b=$(git -C "$p" symbolic-ref --short -q HEAD 2>/dev/null) || b=$(git -C "$p" rev-parse --short HEAD 2>/dev/null) || b=
+		printf "%s\t%s\n" "$p" "$b"
+	done
+	exit 0
+	;;
+new)
+	[ "$#" -eq 1 ] || refuse "new takes a name"
+	plain "$1"
+	IFS= read -r folder || folder=
+	text=$(cat)
+	note "new $1"
+	need_tmux
+	tmux has-session -t "=$1" 2>/dev/null && {
+		echo "@@EXISTS@@"
+		exit 0
+	}
+	case "$folder" in
+	'' | '~') folder=$HOME ;;
+	'~/'*) folder=$HOME/${folder#'~/'} ;;
+	esac
+	tmux new-session -d -s "$1" -c "$folder" || exit 1
+	[ -z "$text" ] || type_text "$1" "$text" 1
+	;;
+send)
+	[ "$#" -eq 2 ] || refuse "send takes a name and 0 or 1"
+	plain "$1"
+	case "$2" in 0 | 1) ;; *) refuse "send takes 0 or 1" ;; esac
+	text=$(cat)
+	note "send $1"
+	need_tmux
+	need_session "$1"
+	type_text "$1" "$text" "$2"
+	;;
+screen)
+	[ "$#" -eq 2 ] || refuse "screen takes a name and a number of lines"
+	plain "$1"
+	number "$2"
+	[ "$2" -ge 1 ] && [ "$2" -le 5000 ] || refuse "screen reads 1 to 5000 lines"
+	note "screen $1"
+	need_tmux
+	need_session "$1"
+	tmux -u capture-pane -p -S "-$2" -t "=$1:"
+	;;
+kill)
+	[ "$#" -eq 1 ] || refuse "kill takes a name"
+	plain "$1"
+	note "kill $1"
+	need_tmux
+	need_session "$1"
+	tmux kill-session -t "=$1"
+	;;
+*)
+	refuse "no such command"
+	;;
+esac

@@ -1,0 +1,4 @@
+---
+devmachine_remote_gate_home: "{{ devmachine_account.home | default(('/Users/' if ansible_facts['system'] == 'Darwin' else '/home/') ~ devmachine_workspace.user) }}"
+devmachine_remote_gate_remotes: []
+devmachine_remote_gate_path: /usr/local/bin/devmachine-remote-gate
