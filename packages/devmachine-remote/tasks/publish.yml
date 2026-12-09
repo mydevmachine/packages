@@ -2,8 +2,12 @@
 # `tailscale serve` is what tells the Remote who is calling, and what keeps
 # the port inside your private network: the Remote itself listens on loopback
 # and nowhere else.
+# Ansible runs with a short PATH. On a Mac tailscale comes from Homebrew or
+# MacPorts, neither of which is on it.
 - name: Read what tailscale serves now
   become: true
+  environment:
+    PATH: "/opt/homebrew/bin:/opt/local/bin:/usr/local/bin:{{ ansible_facts['env']['PATH'] | default('/usr/bin:/bin:/usr/sbin:/sbin') }}"
   ansible.builtin.command: tailscale serve status --json
   register: devmachine_devmachine_remote_served
   changed_when: false
@@ -22,6 +26,8 @@
 # own loopback address in it means this is already done.
 - name: Publish the port
   become: true
+  environment:
+    PATH: "/opt/homebrew/bin:/opt/local/bin:/usr/local/bin:{{ ansible_facts['env']['PATH'] | default('/usr/bin:/bin:/usr/sbin:/sbin') }}"
   ansible.builtin.command:
     argv:
       - tailscale
