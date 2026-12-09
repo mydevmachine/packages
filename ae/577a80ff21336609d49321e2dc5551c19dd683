@@ -1,0 +1,37 @@
+packages/devmachine-remote-gate/README.md
+  s_18f1c106805a76::t_4693bd79a2a3da 1-57
+packages/devmachine-remote-gate/defaults/main.yml
+  s_9fb79f8c8cfc30::t_d6d8e3eed321d4 1-4
+packages/devmachine-remote-gate/files/devmachine-remote-gate
+  s_18f1c106805a76::t_dfc9a87a06ece0 1-156
+packages/devmachine-remote-gate/package.yml
+  s_18f1c106805a76::t_7725b1f61afd65 1-37
+packages/devmachine-remote-gate/tasks/main.yml
+  s_18f1c106805a76::t_0e3edf9e3d716b 1-75
+packages/devmachine-remote-gate/test/test_gate.py
+  s_18f1c106805a76::t_cd75c69d655beb 1-139
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ae577a80ff21336609d49321e2dc5551c19dd683",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araujo <djalma@nossomos.cc>"
+    },
+    "s_9fb79f8c8cfc30": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b905cded-6a3d-4be6-8a4e-3a33ab8b9ca4",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araujo <djalma@nossomos.cc>"
+    }
+  }
+}
