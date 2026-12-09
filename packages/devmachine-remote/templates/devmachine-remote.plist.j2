@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>{{ devmachine_devmachine_remote_label | e }}</string>
+  <key>UserName</key>
+  <string>{{ devmachine_workspace.user | e }}</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>{{ devmachine_devmachine_remote_home | e }}/.local/bin/devmachine</string>
+{% for word in devmachine_devmachine_remote_arguments %}
+    <string>{{ word | e }}</string>
+{% endfor %}
+  </array>
+  <key>WorkingDirectory</key>
+  <string>{{ devmachine_devmachine_remote_home | e }}</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>HOME</key>
+    <string>{{ devmachine_devmachine_remote_home | e }}</string>
+    <key>USER</key>
+    <string>{{ devmachine_workspace.user | e }}</string>
+    <key>PATH</key>
+    <string>{{ devmachine_devmachine_remote_home | e }}/.local/bin:/usr/local/bin:/usr/bin:/bin</string>
+    <key>DEVMACHINE_KEYCHAIN</key>
+    <string>off</string>
+  </dict>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>ThrottleInterval</key>
+  <integer>5</integer>
+  <key>StandardOutPath</key>
+  <string>{{ devmachine_devmachine_remote_home | e }}/Library/Logs/devmachine-remote.log</string>
+  <key>StandardErrorPath</key>
+  <string>{{ devmachine_devmachine_remote_home | e }}/Library/Logs/devmachine-remote.log</string>
+</dict>
+</plist>

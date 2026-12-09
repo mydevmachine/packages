@@ -1,0 +1,25 @@
+---
+devmachine_devmachine_remote_home: "{{ devmachine_account.home | default(('/Users/' if ansible_facts['system'] == 'Darwin' else '/home/') ~ devmachine_workspace.user) }}"
+devmachine_devmachine_remote_install: true
+devmachine_devmachine_remote_version: "0.20.0"
+devmachine_devmachine_remote_port: 7433
+devmachine_devmachine_remote_publish: https
+devmachine_devmachine_remote_allow_logins: []
+
+devmachine_devmachine_remote_release_url: https://github.com/mydevmachine/devmachine/releases/download
+devmachine_devmachine_remote_state: "{{ devmachine_devmachine_remote_home }}/.config/devmachine-remote"
+devmachine_devmachine_remote_key: "{{ devmachine_devmachine_remote_home }}/.ssh/devmachine-remote"
+
+# One launch daemon per account, so two accounts on one Mac never share a label.
+devmachine_devmachine_remote_label: "devmachine.remote.{{ devmachine_workspace.user }}"
+devmachine_devmachine_remote_plist: "/Library/LaunchDaemons/{{ devmachine_devmachine_remote_label }}.plist"
+
+# The words after `devmachine`, shared by the unit and the launch daemon.
+devmachine_devmachine_remote_arguments: >-
+  {{ ['--config', devmachine_devmachine_remote_state ~ '/config',
+      'remote', 'serve',
+      '--listen', '127.0.0.1:' ~ (devmachine_devmachine_remote_port | int),
+      '--token-file', devmachine_devmachine_remote_state ~ '/tokens',
+      '--identity', devmachine_devmachine_remote_key,
+      '--gate']
+     + (devmachine_devmachine_remote_allow_logins | map('regex_replace', '^', '--allow-login=') | list) }}

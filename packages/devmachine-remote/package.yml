@@ -1,0 +1,49 @@
+format: 1
+name: devmachine-remote
+scope: workspace
+platforms: [linux, macos]
+category: Access
+summary: >-
+  Makes this account a Devmachine Remote: it keeps `devmachine remote serve`
+  running with a key and tokens of its own, so a phone or another program can
+  reach your workspaces while your own computer is off.
+
+needs: [workspace]
+
+requires:
+  cli: ">= 0.20.0"
+
+variables:
+  home:
+    summary: Where the account's home is.
+    default: <the account's own home>
+  install:
+    summary: >-
+      Install the devmachine CLI for this account from its release. Say false
+      when the account already has one at ~/.local/bin/devmachine.
+    type: boolean
+    default: true
+  version:
+    summary: >-
+      The CLI release to install. A sync replaces an installed CLI of another
+      version.
+    default: 0.20.0
+  port:
+    summary: The local port the Remote listens on, and the one it is published on.
+    type: number
+    default: 7433
+  publish:
+    summary: >-
+      How the port leaves this computer: https or http through `tailscale
+      serve`, which only your private network reaches, or none to leave it on
+      loopback. https needs HTTPS certificates turned on for your tailnet.
+    default: https
+  allow_logins:
+    summary: >-
+      The only private-network logins the Remote answers, as `tailscale serve`
+      reports the caller. Empty answers any login that holds a token.
+    type: list
+    default: []
+
+entrypoint: bin/devmachine-remote
+commands: [status, pubkey, pair, revoke, clients]

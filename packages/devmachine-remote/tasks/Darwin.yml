@@ -1,0 +1,62 @@
+---
+# A LaunchDaemon, not a LaunchAgent: an agent loads only inside a session of
+# the account, and nobody ever logs in to this one at the Mac's own screen.
+# UserName makes launchd run it as the account, at boot.
+- name: Create ~/Library/Logs
+  ansible.builtin.file:
+    path: "{{ devmachine_devmachine_remote_home }}/Library/Logs"
+    state: directory
+    owner: "{{ devmachine_workspace.user }}"
+    group: "{{ devmachine_account.group | default(omit) }}"
+    mode: "0755"
+  when: devmachine_devmachine_remote_account.stat.exists
+
+- name: Install the launch daemon
+  ansible.builtin.template:
+    src: devmachine-remote.plist.j2
+    dest: "{{ devmachine_devmachine_remote_plist }}"
+    owner: root
+    group: wheel
+    mode: "0644"
+  become: true
+  register: devmachine_devmachine_remote_unit
+  when: devmachine_devmachine_remote_account.stat.exists
+
+- name: Look for the CLI
+  ansible.builtin.stat:
+    path: "{{ devmachine_devmachine_remote_home }}/.local/bin/devmachine"
+  register: devmachine_devmachine_remote_cli
+  check_mode: false
+
+- name: Ask launchd whether the Remote is loaded
+  ansible.builtin.command:
+    argv: [launchctl, print, "system/{{ devmachine_devmachine_remote_label }}"]
+  register: devmachine_devmachine_remote_loaded
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  become: true
+  when: devmachine_devmachine_remote_account.stat.exists
+
+# launchd reads a plist only when it loads it, so a changed one is unloaded
+# and loaded again. Loading right after an unload can fail with "Input/output
+# error" while the old job is still going away, hence the retries.
+- name: Start the Remote
+  ansible.builtin.shell:
+    cmd: |
+      launchctl bootout system/{{ devmachine_devmachine_remote_label | quote }} 2>/dev/null || true
+      launchctl bootstrap system {{ devmachine_devmachine_remote_plist | quote }}
+  become: true
+  register: devmachine_devmachine_remote_started
+  until: devmachine_devmachine_remote_started.rc == 0
+  retries: 3
+  delay: 2
+  changed_when: true
+  when:
+    - not ansible_check_mode
+    - devmachine_devmachine_remote_account.stat.exists
+    - devmachine_devmachine_remote_cli.stat.exists
+    - >-
+      devmachine_devmachine_remote_unit is changed
+      or devmachine_devmachine_remote_binary is changed
+      or devmachine_devmachine_remote_loaded.rc != 0

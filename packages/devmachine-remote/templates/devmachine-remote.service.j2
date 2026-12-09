@@ -1,0 +1,13 @@
+[Unit]
+Description=Devmachine Remote
+After=network-online.target
+
+[Service]
+ExecStart=%h/.local/bin/devmachine {{ devmachine_devmachine_remote_arguments | map('quote') | join(' ') }}
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=DEVMACHINE_KEYCHAIN=off
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,67 @@
+---
+# check_mode: false, and it is the whole reason this task is written out rather
+# than read from a fact. A command is skipped in check mode, which would leave
+# the uid empty, and the systemd task below would then look for a bus at
+# /run/user//bus and fail on every dry run. Reading a uid changes nothing.
+- name: Find the account's uid
+  ansible.builtin.command: "id -u {{ devmachine_workspace.user | quote }}"
+  register: devmachine_devmachine_remote_uid
+  changed_when: false
+  check_mode: false
+  failed_when:
+    - devmachine_devmachine_remote_uid.rc != 0
+    - devmachine_devmachine_remote_account.stat.exists
+
+# Linger, or the user manager dies with the last logout and takes the unit
+# with it. Nobody ever logs in to this account.
+- name: Let the account's systemd keep running with nobody logged in
+  become: true
+  ansible.builtin.command: "loginctl enable-linger {{ devmachine_workspace.user | quote }}"
+  args:
+    creates: "/var/lib/systemd/linger/{{ devmachine_workspace.user }}"
+  when: devmachine_devmachine_remote_account.stat.exists
+
+- name: Create ~/.config/systemd/user
+  ansible.builtin.file:
+    path: "{{ devmachine_devmachine_remote_home }}/.config/systemd/user"
+    state: directory
+    owner: "{{ devmachine_workspace.user }}"
+    group: "{{ devmachine_account.group | default(omit) }}"
+    mode: "0755"
+  when: devmachine_devmachine_remote_account.stat.exists
+
+- name: Install the unit
+  ansible.builtin.template:
+    src: devmachine-remote.service.j2
+    dest: "{{ devmachine_devmachine_remote_home }}/.config/systemd/user/devmachine-remote.service"
+    owner: "{{ devmachine_workspace.user }}"
+    group: "{{ devmachine_account.group | default(omit) }}"
+    mode: "0644"
+  register: devmachine_devmachine_remote_unit
+  when: devmachine_devmachine_remote_account.stat.exists
+
+- name: Look for the CLI
+  ansible.builtin.stat:
+    path: "{{ devmachine_devmachine_remote_home }}/.local/bin/devmachine"
+  register: devmachine_devmachine_remote_cli
+  check_mode: false
+
+# Restart=always would loop for ever on a unit with nothing to run.
+- name: Start the Remote
+  become: true
+  become_user: "{{ devmachine_workspace.user }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ devmachine_devmachine_remote_uid.stdout | default('') | trim }}"
+    DBUS_SESSION_BUS_ADDRESS: "unix:path=/run/user/{{ devmachine_devmachine_remote_uid.stdout | default('') | trim }}/bus"
+  ansible.builtin.systemd_service:
+    name: devmachine-remote
+    scope: user
+    daemon_reload: true
+    enabled: true
+    state: >-
+      {{ (devmachine_devmachine_remote_unit is changed or devmachine_devmachine_remote_binary is changed)
+         | ternary('restarted', 'started') }}
+  when:
+    - not ansible_check_mode
+    - devmachine_devmachine_remote_account.stat.exists
+    - devmachine_devmachine_remote_cli.stat.exists

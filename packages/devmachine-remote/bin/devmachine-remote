@@ -1,0 +1,154 @@
+#!/usr/bin/env python3
+"""What the operator's computer asks a Devmachine Remote, through
+`devmachine run --package devmachine-remote --workspace <account> -- <command>`.
+
+status           what is installed and running here, as JSON
+pubkey           the Remote's public SSH key, one line
+pair <name>      make a token for a new client and print it, once, as JSON
+revoke <name>    take a client's token away
+clients          the clients that have a token, as JSON
+"""
+import json
+import os
+import subprocess
+import sys
+
+HOME = os.path.expanduser("~")
+STATE = os.path.join(HOME, ".config", "devmachine-remote")
+TOKENS = os.path.join(STATE, "tokens")
+CONFIG = os.path.join(STATE, "config")
+KEY = os.path.join(HOME, ".ssh", "devmachine-remote")
+CLI = os.path.join(HOME, ".local", "bin", "devmachine")
+COMMANDS = ("status", "pubkey", "pair", "revoke", "clients")
+
+
+def fail(message, code=1):
+    print(f"devmachine-remote: {message}", file=sys.stderr)
+    return code
+
+
+def cli(*args):
+    """Runs this account's own CLI and returns (exit code, stdout, stderr)."""
+    env = dict(os.environ, DEVMACHINE_KEYCHAIN="off")
+    result = subprocess.run([CLI, *args], env=env, capture_output=True, text=True, check=False)
+    return result.returncode, result.stdout, result.stderr
+
+
+def public_key():
+    try:
+        with open(KEY + ".pub", encoding="utf-8") as handle:
+            return handle.read().strip()
+    except OSError:
+        return ""
+
+
+def tailnet():
+    """This computer's name and addresses in the private network, or nothing."""
+    try:
+        result = subprocess.run(
+            ["tailscale", "status", "--json"], capture_output=True, text=True, check=False, timeout=10
+        )
+        me = json.loads(result.stdout).get("Self", {})
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return {"name": "", "addresses": []}
+    return {"name": (me.get("DNSName") or "").rstrip("."), "addresses": me.get("TailscaleIPs") or []}
+
+
+def served_port():
+    """The port this account's service was told to listen on, or 0."""
+    places = [
+        os.path.join(HOME, ".config", "systemd", "user", "devmachine-remote.service"),
+        f"/Library/LaunchDaemons/devmachine.remote.{os.path.basename(HOME)}.plist",
+    ]
+    for place in places:
+        try:
+            with open(place, encoding="utf-8") as handle:
+                text = handle.read()
+        except OSError:
+            continue
+        marker = "127.0.0.1:"
+        at = text.find(marker)
+        if at >= 0:
+            digits = ""
+            for char in text[at + len(marker):]:
+                if not char.isdigit():
+                    break
+                digits += char
+            if digits:
+                return int(digits)
+    return 0
+
+
+def answering(port):
+    """Whether something answers on the port. No token is sent, so a live
+    Remote says 401, which is an answer."""
+    if not port:
+        return False
+    import urllib.error
+    import urllib.request
+
+    try:
+        urllib.request.urlopen(f"http://127.0.0.1:{port}/v1/health", timeout=3)
+    except urllib.error.HTTPError:
+        return True
+    except (OSError, ValueError):
+        return False
+    return True
+
+
+def clients():
+    code, out, err = cli("--format", "json", "remote", "token", "list", "--token-file", TOKENS)
+    if code != 0:
+        return None, err.strip()
+    return json.loads(out).get("clients", []), ""
+
+
+def status():
+    code, out, _ = cli("version") if os.access(CLI, os.X_OK) else (1, "", "")
+    names, problem = clients() if os.access(CLI, os.X_OK) else (None, "the CLI is not installed")
+    port = served_port()
+    print(json.dumps({
+        "version": out.strip() if code == 0 else "",
+        "port": port,
+        "running": answering(port),
+        "public_key": public_key(),
+        "tailnet": tailnet(),
+        "configured": os.path.isfile(os.path.join(CONFIG, "config.yml")),
+        "clients": names if names is not None else [],
+        "problem": problem,
+    }))
+    return 0
+
+
+def main(argv):
+    if not argv or argv[0] not in COMMANDS:
+        return fail(f"usage: devmachine-remote {{{','.join(COMMANDS)}}} [name]", 2)
+    command, rest = argv[0], argv[1:]
+    if command == "status":
+        return status()
+    if command == "pubkey":
+        key = public_key()
+        if not key:
+            return fail("this account has no Remote key yet: sync the machine")
+        print(key)
+        return 0
+    if not os.access(CLI, os.X_OK):
+        return fail(f"the CLI is not installed for this account ({CLI}): sync the machine")
+    if command == "clients":
+        names, problem = clients()
+        if names is None:
+            return fail(problem)
+        print(json.dumps({"clients": names}))
+        return 0
+    if len(rest) != 1:
+        return fail(f"usage: devmachine-remote {command} <name>", 2)
+    verb = "add" if command == "pair" else "rm"
+    code, out, err = cli("--format", "json", "remote", "token", verb, rest[0], "--token-file", TOKENS)
+    if code != 0:
+        return fail(err.strip().removeprefix("error: ") or "the CLI failed")
+    sys.stdout.write(out)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

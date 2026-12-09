@@ -1,0 +1,35 @@
+---
+# `tailscale serve` is what tells the Remote who is calling, and what keeps
+# the port inside your private network: the Remote itself listens on loopback
+# and nowhere else.
+- name: Read what tailscale serves now
+  become: true
+  ansible.builtin.command: tailscale serve status --json
+  register: devmachine_devmachine_remote_served
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Say why the port is not published
+  ansible.builtin.debug:
+    msg: >-
+      tailscale did not answer on this machine, so the Remote stays on
+      loopback. Add the tailscale package to the machine and join it to your
+      network, then sync again. Or set devmachine-remote.publish to none.
+  when: devmachine_devmachine_remote_served.rc != 0
+
+# The status names each proxy by where it sends the traffic, so the port's
+# own loopback address in it means this is already done.
+- name: Publish the port
+  become: true
+  ansible.builtin.command:
+    argv:
+      - tailscale
+      - serve
+      - --bg
+      - "--{{ devmachine_devmachine_remote_publish }}={{ devmachine_devmachine_remote_port | int }}"
+      - "http://127.0.0.1:{{ devmachine_devmachine_remote_port | int }}"
+  when:
+    - not ansible_check_mode
+    - devmachine_devmachine_remote_served.rc == 0
+    - ('http://127.0.0.1:' ~ (devmachine_devmachine_remote_port | int)) not in devmachine_devmachine_remote_served.stdout
