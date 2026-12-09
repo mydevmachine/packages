@@ -1,0 +1,16 @@
+packages/devmachine-remote/README.md
+  h_0e71f0b33c1b87 3-15
+packages/devmachine-remote/package.yml
+  h_0e71f0b33c1b87 9-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6995c1afcf6fdd27d60cadcb4f3860fec9018b96",
+  "prompts": {},
+  "humans": {
+    "h_0e71f0b33c1b87": {
+      "author": "Djalma Araujo <djalma@nossomos.cc>"
+    }
+  }
+}
