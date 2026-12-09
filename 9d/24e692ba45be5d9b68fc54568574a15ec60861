@@ -1,0 +1,23 @@
+packages/devmachine-remote-gate/defaults/main.yml
+  s_18f1c106805a76::t_cf2cf80e594425 2-4
+packages/devmachine-remote-gate/tasks/main.yml
+  s_18f1c106805a76::t_9ced68e0feaa98 19-22,24,29,31-32,49,65,68-69,71-72
+packages/devmachine-remote-gate/test/test_gate.py
+  s_18f1c106805a76::t_b05f2c457c75b1 135
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9d24e692ba45be5d9b68fc54568574a15ec60861",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araujo <djalma@nossomos.cc>"
+    }
+  }
+}
