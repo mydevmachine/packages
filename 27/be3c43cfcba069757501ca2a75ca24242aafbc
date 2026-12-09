@@ -1,0 +1,21 @@
+packages/devmachine-remote/bin/devmachine-remote
+  s_18f1c106805a76::t_95d6cbbc8ebb65 23-27,54-59
+packages/devmachine-remote/test/test_entrypoint.py
+  s_18f1c106805a76::t_59b922ef713bdb 72-87
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "27be3c43cfcba069757501ca2a75ca24242aafbc",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araujo <djalma@nossomos.cc>"
+    }
+  }
+}
