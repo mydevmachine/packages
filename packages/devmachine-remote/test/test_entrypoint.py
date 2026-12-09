@@ -69,6 +69,22 @@ class Entrypoint(unittest.TestCase):
             self.assertEqual(got["clients"], ["phone"])
             self.assertTrue(got["configured"])
 
+    def test_status_reads_the_private_network_name_and_addresses(self):
+        with tempfile.TemporaryDirectory() as home:
+            tools = os.path.join(home, "tools")
+            os.makedirs(tools)
+            fake = os.path.join(tools, "tailscale")
+            with open(fake, "w", encoding="utf-8") as handle:
+                handle.write(
+                    "#!/bin/sh\n"
+                    'echo \'{"Self": {"DNSName": "office.example.ts.net.", "TailscaleIPs": ["100.64.0.7"]}}\'\n'
+                )
+            os.chmod(fake, 0o755)
+            env = dict(os.environ, HOME=home, PATH=tools + ":/usr/bin:/bin")
+            result = subprocess.run([sys.executable, ENTRYPOINT, "status"], env=env, capture_output=True, text=True)
+            got = json.loads(result.stdout)
+            self.assertEqual(got["tailnet"], {"name": "office.example.ts.net", "addresses": ["100.64.0.7"]})
+
     def test_pubkey_prints_the_public_half_and_never_the_private(self):
         with tempfile.TemporaryDirectory() as home:
             self.assertEqual(run(home, "pubkey").returncode, 1)

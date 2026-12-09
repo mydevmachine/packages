@@ -20,6 +20,11 @@ CONFIG = os.path.join(STATE, "config")
 KEY = os.path.join(HOME, ".ssh", "devmachine-remote")
 CLI = os.path.join(HOME, ".local", "bin", "devmachine")
 COMMANDS = ("status", "pubkey", "pair", "revoke", "clients")
+# A command run over SSH gets a short PATH. On a Mac tailscale comes from
+# Homebrew or MacPorts, neither of which is on it.
+TOOL_PATH = os.pathsep.join(
+    ["/opt/homebrew/bin", "/opt/local/bin", "/usr/local/bin", os.environ.get("PATH", "/usr/bin:/bin")]
+)
 
 
 def fail(message, code=1):
@@ -46,7 +51,12 @@ def tailnet():
     """This computer's name and addresses in the private network, or nothing."""
     try:
         result = subprocess.run(
-            ["tailscale", "status", "--json"], capture_output=True, text=True, check=False, timeout=10
+            ["tailscale", "status", "--json"],
+            env=dict(os.environ, PATH=TOOL_PATH),
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=10,
         )
         me = json.loads(result.stdout).get("Self", {})
     except (OSError, ValueError, subprocess.TimeoutExpired):
