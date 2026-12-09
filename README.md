@@ -85,6 +85,8 @@ What works on each system is on the
 | [`sentry`](packages/sentry/README.md) | workspace | The Sentry CLI, installed for one account. |
 | [`scheduled`](packages/scheduled/README.md) | workspace | Runs the workspace's scheduled tasks, a command or a prompt for Claude or Codex, from one timer. |
 | [`session-share`](packages/session-share/README.md) | workspace | Shares a tmux session for a limited time, in a browser or over SSH. |
+| [`devmachine-remote`](packages/devmachine-remote/README.md) | workspace | Makes an account a Devmachine Remote: answers for you over HTTP inside your private network while your computer is off. Only for a machine the internet cannot reach. |
+| [`devmachine-remote-gate`](packages/devmachine-remote-gate/README.md) | workspace | Lets a Devmachine Remote drive an account's sessions through a fixed list of commands instead of a shell. |
 
 ### Containers and web
 
