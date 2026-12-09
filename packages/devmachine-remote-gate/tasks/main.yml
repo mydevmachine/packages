@@ -16,20 +16,20 @@
   ansible.builtin.assert:
     quiet: true
     that:
-      - devmachine_remote_gate_remote.name is match('^[A-Za-z0-9_-]+$')
-      - devmachine_remote_gate_remote.from is match('^[A-Za-z0-9.:,/*?!_-]+$')
-      - devmachine_remote_gate_remote.key is match('^(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp(256|384|521)|sk-ssh-ed25519@openssh\.com|sk-ecdsa-sha2-nistp256@openssh\.com) [A-Za-z0-9+/=]+( .*)?$')
-      - "'\n' not in devmachine_remote_gate_remote.key"
+      - devmachine_devmachine_remote_gate_remote.name is match('^[A-Za-z0-9_-]+$')
+      - devmachine_devmachine_remote_gate_remote.from is match('^[A-Za-z0-9.:,/*?!_-]+$')
+      - devmachine_devmachine_remote_gate_remote.key is match('^(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp(256|384|521)|sk-ssh-ed25519@openssh\.com|sk-ecdsa-sha2-nistp256@openssh\.com) [A-Za-z0-9+/=]+( .*)?$')
+      - "'\n' not in devmachine_devmachine_remote_gate_remote.key"
     fail_msg: >-
-      The Remote "{{ devmachine_remote_gate_remote.name | default('?') }}" in
+      The Remote "{{ devmachine_devmachine_remote_gate_remote.name | default('?') }}" in
       devmachine-remote-gate.remotes is not usable. `name` holds letters,
       digits, - and _. `from` is one or more addresses or patterns separated
       by commas, with no spaces or quotes. `key` is one public key line, such
       as `ssh-ed25519 AAAA...`, with no options before it.
-  loop: "{{ devmachine_remote_gate_remotes }}"
+  loop: "{{ devmachine_devmachine_remote_gate_remotes }}"
   loop_control:
-    loop_var: devmachine_remote_gate_remote
-    label: "{{ devmachine_remote_gate_remote.name | default('?') }}"
+    loop_var: devmachine_devmachine_remote_gate_remote
+    label: "{{ devmachine_devmachine_remote_gate_remote.name | default('?') }}"
 
 # On PATH, not under the role: authorized_keys names this path, and a path
 # into /opt/devmachine changes with where the package came from. A new Mac
@@ -46,7 +46,7 @@
   become: true
   ansible.builtin.copy:
     src: devmachine-remote-gate
-    dest: "{{ devmachine_remote_gate_path }}"
+    dest: "{{ devmachine_devmachine_remote_gate_path }}"
     owner: root
     group: "{{ 'wheel' if ansible_facts['system'] == 'Darwin' else 'root' }}"
     mode: "0755"
@@ -62,14 +62,14 @@
 - name: Let each Remote reach the gate, and only the gate
   become: true
   ansible.builtin.blockinfile:
-    path: "{{ devmachine_remote_gate_home }}/.ssh/authorized_keys"
+    path: "{{ devmachine_devmachine_remote_gate_home }}/.ssh/authorized_keys"
     marker: "# {mark} devmachine-remote-gate"
     block: |-
-      {% for remote in devmachine_remote_gate_remotes %}
-      restrict,from="{{ remote.from }}",command="{{ devmachine_remote_gate_path }}" {{ remote.key.split(' ')[0] }} {{ remote.key.split(' ')[1] }} devmachine-remote:{{ remote.name }}
+      {% for remote in devmachine_devmachine_remote_gate_remotes %}
+      restrict,from="{{ remote.from }}",command="{{ devmachine_devmachine_remote_gate_path }}" {{ remote.key.split(' ')[0] }} {{ remote.key.split(' ')[1] }} devmachine-remote:{{ remote.name }}
       {% endfor %}
-    state: "{{ 'present' if devmachine_remote_gate_remotes | length > 0 else 'absent' }}"
-    create: "{{ devmachine_remote_gate_remotes | length > 0 }}"
+    state: "{{ 'present' if devmachine_devmachine_remote_gate_remotes | length > 0 else 'absent' }}"
+    create: "{{ devmachine_devmachine_remote_gate_remotes | length > 0 }}"
     owner: "{{ devmachine_workspace.user }}"
     group: "{{ devmachine_account.group | default(omit) }}"
     mode: "0600"

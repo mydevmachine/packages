@@ -132,7 +132,7 @@ class Install(unittest.TestCase):
         with open(TASKS, encoding="utf-8") as handle:
             tasks = handle.read()
         self.assertIn('restrict,from="', tasks)
-        self.assertIn('command="{{ devmachine_remote_gate_path }}"', tasks)
+        self.assertIn('command="{{ devmachine_devmachine_remote_gate_path }}"', tasks)
 
 
 if __name__ == "__main__":
