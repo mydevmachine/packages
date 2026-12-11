@@ -1,0 +1,17 @@
+{
+  "id": "buildkite",
+  "name": "Buildkite",
+  "category": "CI",
+  "summary": "Pipelines, builds and logs on Buildkite.",
+  "icon": {
+    "text": "Bu",
+    "color": "#14CC80"
+  },
+  "kind": "mcp",
+  "url": "https://mcp.buildkite.com/mcp",
+  "transport": "http",
+  "auth": {
+    "type": "mcp_oauth"
+  },
+  "docs": "https://buildkite.com/docs/apis/mcp-server"
+}

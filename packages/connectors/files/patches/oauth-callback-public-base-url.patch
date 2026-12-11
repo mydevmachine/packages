@@ -1,0 +1,26 @@
+diff --git a/server/src/auth/mcp-oauth.ts b/server/src/auth/mcp-oauth.ts
+index ec684ac..8a6883e 100644
+--- a/server/src/auth/mcp-oauth.ts
++++ b/server/src/auth/mcp-oauth.ts
+@@ -12,7 +12,7 @@ import { newId } from '../lib/id.js';
+ import { decrypt, encrypt } from '../secrets/vault.js';
+ 
+ export function callbackUrl(): string {
+-  return `http://${config.host}:${config.port}/oauth/callback`;
++  return `${config.publicBaseUrl}/oauth/callback`;
+ }
+ 
+ interface ProviderCfg {
+diff --git a/server/src/routes/oauth.ts b/server/src/routes/oauth.ts
+index 74650cb..a5175cd 100644
+--- a/server/src/routes/oauth.ts
++++ b/server/src/routes/oauth.ts
+@@ -16,7 +16,7 @@ const pending = new Map<string, { sourceId: string; at: number }>();
+ const STATE_TTL = 10 * 60 * 1000;
+ 
+ function defaultRedirect(): string {
+-  return `http://${config.host}:${config.port}/oauth/callback`;
++  return `${config.publicBaseUrl}/oauth/callback`;
+ }
+ 
+ async function loadAuth(sourceId: string) {

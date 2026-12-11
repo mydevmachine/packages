@@ -1,0 +1,17 @@
+{
+  "id": "cloudflare-ai-gateway",
+  "name": "Cloudflare AI Gateway",
+  "category": "Cloud",
+  "summary": "Prompts, responses and logs of AI Gateway.",
+  "icon": {
+    "text": "Ca",
+    "color": "#F38020"
+  },
+  "kind": "mcp",
+  "url": "https://ai-gateway.mcp.cloudflare.com/mcp",
+  "transport": "http",
+  "auth": {
+    "type": "mcp_oauth"
+  },
+  "docs": "https://developers.cloudflare.com/agents/model-context-protocol/cloudflare/servers-for-cloudflare/"
+}

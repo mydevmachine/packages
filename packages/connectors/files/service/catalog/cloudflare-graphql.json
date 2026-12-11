@@ -1,0 +1,17 @@
+{
+  "id": "cloudflare-graphql",
+  "name": "Cloudflare GraphQL",
+  "category": "Cloud",
+  "summary": "Analytics through Cloudflare's GraphQL API.",
+  "icon": {
+    "text": "Cg",
+    "color": "#F38020"
+  },
+  "kind": "mcp",
+  "url": "https://graphql.mcp.cloudflare.com/mcp",
+  "transport": "http",
+  "auth": {
+    "type": "mcp_oauth"
+  },
+  "docs": "https://developers.cloudflare.com/agents/model-context-protocol/cloudflare/servers-for-cloudflare/"
+}

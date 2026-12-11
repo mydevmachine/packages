@@ -1,0 +1,28 @@
+[Unit]
+Description=Devmachine Connectors engine (comind-mcp)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User={{ devmachine_connectors_user }}
+Group={{ devmachine_connectors_user }}
+WorkingDirectory={{ devmachine_connectors_engine }}/server
+ExecStart={{ devmachine_connectors_node }}/bin/node dist/index.js
+EnvironmentFile={{ devmachine_connectors_etc }}/engine.env
+Environment=NODE_ENV=production
+Environment=SERVER_ENV=production
+Environment=HOST=127.0.0.1
+Environment=PORT={{ devmachine_connectors_engine_port | int }}
+Environment=DATABASE_URL=file:{{ devmachine_connectors_state }}/engine/comind
+Environment=PUBLIC_BASE_URL={{ devmachine_connectors_public_url }}
+Environment=HOME={{ devmachine_connectors_state }}
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths={{ devmachine_connectors_state }}
+
+[Install]
+WantedBy=multi-user.target

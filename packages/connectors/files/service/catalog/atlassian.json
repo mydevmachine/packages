@@ -1,0 +1,17 @@
+{
+  "id": "atlassian",
+  "name": "Atlassian",
+  "category": "Project management",
+  "summary": "Jira issues and Confluence pages of an Atlassian site.",
+  "icon": {
+    "text": "At",
+    "color": "#0052CC"
+  },
+  "kind": "mcp",
+  "url": "https://mcp.atlassian.com/v2/mcp",
+  "transport": "http",
+  "auth": {
+    "type": "mcp_oauth"
+  },
+  "docs": "https://support.atlassian.com/atlassian-ai-gateway/docs/get-started-with-the-atlassian-remote-mcp-server/"
+}

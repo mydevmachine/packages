@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+"""What the operator's computer asks the Connectors service, through
+`devmachine run --package connectors --machine <machine> -- <command>`.
+
+api <METHOD> <path>   one call to the Connectors API on this machine, with the
+                      JSON body on standard input; prints the JSON answer
+status                whether the service is installed, running and published
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import urllib.error
+import urllib.request
+
+SETTINGS = os.environ.get("CONNECTORS_SETTINGS", "/etc/devmachine-connectors/connectors.json")
+TOKEN_FILE = os.environ.get("CONNECTORS_TOKEN_FILE", "/etc/devmachine/connectors/env")
+TOKEN_NAME = "CONNECTORS_ADMIN_TOKEN"
+METHODS = ("GET", "POST", "PUT", "PATCH", "DELETE")
+NO_TOKEN = (
+    "this machine has no admin token yet: run `devmachine secrets set connectors`, "
+    "then `devmachine credentials push`"
+)
+
+
+def settings():
+    try:
+        with open(SETTINGS, encoding="utf-8") as handle:
+            return json.load(handle)
+    except (OSError, ValueError):
+        return {}
+
+
+def token_in(text):
+    found = re.search(r"^" + TOKEN_NAME + r"=(.*)$", text, re.M)
+    if not found:
+        return ""
+    value = found.group(1).strip()
+    if len(value) >= 2 and value[0] == value[-1] == "'":
+        value = value[1:-1].replace("'\\''", "'")
+    return value
+
+
+def admin_token():
+    """The token is sourced before this runs when the login can read its file.
+    An admin login that is not root reads it through sudo."""
+    if os.environ.get(TOKEN_NAME):
+        return os.environ[TOKEN_NAME]
+    try:
+        with open(TOKEN_FILE, encoding="utf-8") as handle:
+            return token_in(handle.read())
+    except OSError:
+        pass
+    try:
+        result = subprocess.run(["sudo", "-n", "cat", TOKEN_FILE], capture_output=True, text=True, check=False, timeout=10)
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+    return token_in(result.stdout) if result.returncode == 0 else ""
+
+
+def call(method, path, body=None, token="", timeout=180):
+    listen = settings().get("listen") or "127.0.0.1:7480"
+    headers = {"accept": "application/json"}
+    if token:
+        headers["authorization"] = "Bearer " + token
+    if body:
+        headers["content-type"] = "application/json"
+    request = urllib.request.Request(f"http://{listen}{path}", data=body or None, method=method, headers=headers)
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            return response.status, response.read().decode()
+    except urllib.error.HTTPError as err:
+        with err:
+            return err.code, err.read().decode()
+    except (OSError, ValueError) as err:
+        return 0, json.dumps({"error": {"kind": "service_down", "message": (
+            f"the Connectors service does not answer on {listen} ({err}): sync the machine, "
+            "or read `journalctl -u devmachine-connectors`")}})
+
+
+def fail(kind, message):
+    print(json.dumps({"error": {"kind": kind, "message": message}}))
+    return 1
+
+
+def api(args):
+    if len(args) != 2 or args[0].upper() not in METHODS or not args[1].startswith("/api/v1/"):
+        return fail("usage", "api <METHOD> <path under /api/v1/>, with the JSON body on standard input")
+    body = b"" if sys.stdin.isatty() else sys.stdin.buffer.read()
+    token = admin_token()
+    if not token:
+        return fail("no_admin_token", NO_TOKEN)
+    status, text = call(args[0].upper(), args[1], body.strip(), token)
+    print(text)
+    return 0 if 200 <= status < 300 else 1
+
+
+def tailnet():
+    path = os.pathsep.join([os.environ.get("PATH", "/usr/bin:/bin"), "/usr/local/bin", "/usr/sbin"])
+    try:
+        result = subprocess.run(["tailscale", "status", "--json"], env=dict(os.environ, PATH=path),
+                                capture_output=True, text=True, check=False, timeout=10)
+        status = json.loads(result.stdout)
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return {"state": "absent", "name": ""}
+    name = ((status.get("Self") or {}).get("DNSName") or "").rstrip(".")
+    return {"state": status.get("BackendState") or "unknown", "name": name}
+
+
+def status():
+    known = settings()
+    report = {
+        "installed": bool(known),
+        "base_url": known.get("base_url", ""),
+        "publish": known.get("publish", ""),
+        "engine_commit": known.get("engine_commit", ""),
+        "tailnet": tailnet(),
+        "admin_token": bool(admin_token()),
+    }
+    code, _ = call("GET", "/healthz", timeout=5)
+    report["running"] = code == 200
+    if report["running"] and report["admin_token"]:
+        code, text = call("GET", "/api/v1/status", token=admin_token(), timeout=30)
+        if code == 200:
+            report["service"] = json.loads(text)
+    print(json.dumps(report))
+    return 0
+
+
+def main(argv):
+    if len(argv) >= 2 and argv[1] == "api":
+        return api(argv[2:])
+    if len(argv) == 2 and argv[1] == "status":
+        return status()
+    print(__doc__.strip(), file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

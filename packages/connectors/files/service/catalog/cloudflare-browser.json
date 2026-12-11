@@ -1,0 +1,17 @@
+{
+  "id": "cloudflare-browser",
+  "name": "Cloudflare Browser Rendering",
+  "category": "Cloud",
+  "summary": "Fetch a page, as markdown or as a screenshot.",
+  "icon": {
+    "text": "Cb",
+    "color": "#F38020"
+  },
+  "kind": "mcp",
+  "url": "https://browser.mcp.cloudflare.com/mcp",
+  "transport": "http",
+  "auth": {
+    "type": "mcp_oauth"
+  },
+  "docs": "https://developers.cloudflare.com/agents/model-context-protocol/cloudflare/servers-for-cloudflare/"
+}

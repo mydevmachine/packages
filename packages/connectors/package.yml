@@ -1,0 +1,58 @@
+format: 1
+name: connectors
+scope: machine
+platforms: [linux]
+category: Agents
+summary: >-
+  One place for the accounts your agents use. It holds your integrations (MCP
+  servers and APIs) on this machine and gives each group of them an MCP
+  address and keys of its own inside your tailnet, so every agent uses the
+  same accounts without connecting each one again.
+
+needs: [base, tailscale]
+
+requires:
+  cli: ">= 0.22.0"
+
+variables:
+  port:
+    summary: >-
+      The local port the Connectors API listens on, and the HTTPS port it is
+      published on inside your tailnet.
+    type: number
+    default: 7480
+  engine_port:
+    summary: The local port of the engine behind it. It never leaves the machine.
+    type: number
+    default: 7481
+  publish:
+    summary: >-
+      tailnet publishes the API with `tailscale serve`, on the machine's own
+      ts.net name and certificate. none leaves it on loopback, for a proxy of
+      your own; then set base_url.
+    default: tailnet
+  base_url:
+    summary: >-
+      The address clients and sign-in redirects use. Empty means the
+      machine's ts.net name and the port above.
+    default: ""
+  engine_commit:
+    summary: >-
+      The comind-mcp commit the engine is built from. The package's patch is
+      written for this one; another commit fails the build if the patch no
+      longer applies.
+    default: 830a0c2c8569aec889b7476fc4ff1468dcdb630b
+  node_version:
+    summary: The Node.js 20 release the engine runs on, installed for it alone.
+    default: 20.20.2
+
+credentials:
+  - name: connectors
+    kind: secret
+    scope: machine
+    env: CONNECTORS_ADMIN_TOKEN
+
+entrypoint: bin/connectors
+commands: [api, status]
+
+apps: apps

@@ -1,0 +1,7 @@
+{"id": "chat", "name": "Chat", "category": "Communication", "summary": "Channels and messages of a chat.",
+ "kind": "mcp", "url": "https://mcp.chat.example.com/mcp",
+ "auth": {"type": "mcp_oauth", "scopes": ["channels:read"]},
+ "setup": [{"name": "client_id", "label": "Client ID", "secret": false},
+           {"name": "client_secret", "label": "Client secret", "secret": true, "required": false}],
+ "instructions": ["Create an app and add {redirect_url} as a redirect URL."],
+ "docs": "https://chat.example.com/docs"}

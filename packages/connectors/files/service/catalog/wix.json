@@ -1,0 +1,17 @@
+{
+  "id": "wix",
+  "name": "Wix",
+  "category": "Websites",
+  "summary": "Sites and business data in Wix.",
+  "icon": {
+    "text": "Wi",
+    "color": "#116DFF"
+  },
+  "kind": "mcp",
+  "url": "https://mcp.wix.com/mcp",
+  "transport": "http",
+  "auth": {
+    "type": "mcp_oauth"
+  },
+  "docs": "https://dev.wix.com/docs/sdk/articles/use-the-wix-mcp/about-the-wix-mcp"
+}

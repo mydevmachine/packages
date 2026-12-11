@@ -1,0 +1,17 @@
+{
+  "id": "ramp",
+  "name": "Ramp",
+  "category": "Finance",
+  "summary": "Spend, cards and bills in Ramp.",
+  "icon": {
+    "text": "Ra",
+    "color": "#4A5D23"
+  },
+  "kind": "mcp",
+  "url": "https://mcp.ramp.com/mcp",
+  "transport": "http",
+  "auth": {
+    "type": "mcp_oauth"
+  },
+  "docs": "https://docs.ramp.com/developer-api/v1/guides/ramp-mcp-remote"
+}

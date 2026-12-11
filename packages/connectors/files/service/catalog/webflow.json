@@ -1,0 +1,17 @@
+{
+  "id": "webflow",
+  "name": "Webflow",
+  "category": "Websites",
+  "summary": "Sites, pages and CMS collections in Webflow.",
+  "icon": {
+    "text": "We",
+    "color": "#146EF5"
+  },
+  "kind": "mcp",
+  "url": "https://mcp.webflow.com/mcp",
+  "transport": "http",
+  "auth": {
+    "type": "mcp_oauth"
+  },
+  "docs": "https://developers.webflow.com/mcp/reference/overview"
+}

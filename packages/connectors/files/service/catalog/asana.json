@@ -1,0 +1,38 @@
+{
+  "id": "asana",
+  "name": "Asana",
+  "category": "Project management",
+  "summary": "Tasks, projects and goals in Asana.",
+  "icon": {
+    "text": "As",
+    "color": "#F06A6A"
+  },
+  "kind": "mcp",
+  "url": "https://mcp.asana.com/v2/mcp",
+  "transport": "http",
+  "auth": {
+    "type": "oauth2",
+    "authorize_url": "https://app.asana.com/-/oauth_authorize",
+    "token_url": "https://app.asana.com/-/oauth_token"
+  },
+  "setup": [
+    {
+      "name": "client_id",
+      "label": "Client ID",
+      "secret": false
+    },
+    {
+      "name": "client_secret",
+      "label": "Client secret",
+      "secret": true
+    }
+  ],
+  "instructions": [
+    "Asana's MCP server only answers an app of your own, so make one first.",
+    "Open https://app.asana.com/0/my-apps, create a new app and choose the type MCP app.",
+    "Under OAuth, add this redirect URL: {redirect_url}",
+    "Under Manage distribution, choose the workspaces that may use it.",
+    "Copy the Client ID and Client secret and store them as this connection's client_id and client_secret."
+  ],
+  "docs": "https://developers.asana.com/docs/using-asanas-mcp-server"
+}

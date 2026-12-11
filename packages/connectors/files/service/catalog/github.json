@@ -1,0 +1,33 @@
+{
+  "id": "github",
+  "name": "GitHub",
+  "category": "Development",
+  "summary": "Repositories, issues, pull requests and Actions on GitHub.",
+  "icon": {
+    "text": "GH",
+    "color": "#24292F"
+  },
+  "kind": "mcp",
+  "url": "https://api.githubcopilot.com/mcp/",
+  "transport": "http",
+  "auth": {
+    "type": "bearer"
+  },
+  "headers": {
+    "Authorization": "Bearer {token}"
+  },
+  "setup": [
+    {
+      "name": "token",
+      "label": "Personal access token",
+      "secret": true,
+      "help": "A fine-grained or classic token. What it may reach is what your agents may reach."
+    }
+  ],
+  "instructions": [
+    "GitHub's remote MCP server takes no sign-in from a client it does not know, so it uses a personal access token.",
+    "Open GitHub > Settings > Developer settings > Personal access tokens and make one with the repositories and permissions your agents need.",
+    "Store it as this connection's token."
+  ],
+  "docs": "https://github.com/github/github-mcp-server/blob/main/docs/host-integration.md"
+}

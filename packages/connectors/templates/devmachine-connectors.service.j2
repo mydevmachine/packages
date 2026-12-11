@@ -1,0 +1,27 @@
+[Unit]
+Description=Devmachine Connectors API
+After=network-online.target devmachine-connectors-engine.service
+Wants=devmachine-connectors-engine.service
+
+[Service]
+User={{ devmachine_connectors_user }}
+Group={{ devmachine_connectors_user }}
+WorkingDirectory={{ devmachine_connectors_root }}/service
+ExecStart=/usr/bin/env python3 -m connectors_api
+EnvironmentFile=-{{ devmachine_connectors_token_file }}
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONUNBUFFERED=1
+Environment=CONNECTORS_LISTEN=127.0.0.1:{{ devmachine_connectors_port | int }}
+Environment=CONNECTORS_ENGINE_URL=http://127.0.0.1:{{ devmachine_connectors_engine_port | int }}
+Environment=CONNECTORS_STATE={{ devmachine_connectors_state }}
+Environment=CONNECTORS_BASE_URL={{ devmachine_connectors_public_url }}
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths={{ devmachine_connectors_state }}
+
+[Install]
+WantedBy=multi-user.target

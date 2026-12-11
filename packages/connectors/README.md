@@ -1,0 +1,231 @@
+# connectors
+
+One place for the accounts your agents use.
+
+It holds your integrations on one machine of your tailnet: MCP servers, and
+APIs described by an OpenAPI document. You sign in to each one once. Then you
+make **groups** of them, such as `work`, `personal` or one per agent. Each
+group has an MCP address and keys of its own, so every agent, on any machine,
+uses the same accounts without connecting each one again, and none reaches
+more than its group.
+
+```
+devmachine packages add connectors --machine <machine>
+devmachine sync --machine <machine>
+devmachine secrets set connectors          # the admin token: any long random text
+devmachine credentials push
+devmachine connectors doctor
+```
+
+Then, from the CLI or from the Connectors place in the app:
+
+```
+devmachine connectors add linear
+devmachine connectors connect linear
+devmachine connectors groups create work
+devmachine connectors groups add work linear
+devmachine connectors keys create work --label laptop
+```
+
+`keys create` prints the key once, with the command that adds the group to
+Claude Code. `devmachine connectors mcp-config work` prints the same for Codex
+and for any client that reads an `mcpServers` JSON.
+
+## It needs Tailscale
+
+Nothing here listens on a public address. The service answers on loopback,
+and `tailscale serve` publishes it over HTTPS inside your tailnet, on the
+machine's own `ts.net` name and certificate. So:
+
+- The machine needs the `tailscale` package and has to have joined your
+  tailnet (`devmachine login tailscale`). The package declares that need, and
+  a sync **stops before installing anything** when Tailscale is missing, not
+  logged in, or your tailnet has HTTPS certificates turned off, and says
+  which. A dry run warns instead.
+- Every client has to be in the tailnet too: the agent that calls a group's
+  MCP address, and the browser you sign in to a service with. A provider sends
+  that browser back to `https://<machine>.<tailnet>.ts.net:7480/oauth/callback`,
+  which only a device in the tailnet reaches.
+- Turn on MagicDNS and HTTPS Certificates in the Tailscale admin console,
+  under DNS. A sign-in redirect needs HTTPS, and providers refuse plain HTTP
+  on anything but loopback.
+
+## What a sync does
+
+- Makes the account `devmachine-connectors`, which runs everything here.
+- Installs Node.js 20 from its release, checked against its checksums, under
+  `/opt/devmachine-connectors`, for the engine alone.
+- Builds the engine, [comind-mcp](https://github.com/comind-pro/comind-mcp)
+  (MIT), from a pinned commit: its image is not public. One small patch is
+  applied first, kept in `files/patches/`. The engine builds its sign-in
+  redirect from the address it listens on, which no provider accepts; the
+  patch makes it use the published address. A commit the patch does not fit
+  fails the sync instead of running an engine whose sign-ins cannot work.
+- Makes the engine's own secrets once, in `/etc/devmachine-connectors/engine.env`,
+  readable by root only. A later sync never replaces them: they are what the
+  stored accounts are encrypted with.
+- Installs the Connectors API, a small Python service with no dependency
+  beyond Python 3, with the catalog and the screen it serves.
+- Keeps both running as systemd units: `devmachine-connectors-engine` and
+  `devmachine-connectors`. The engine listens on loopback and is never
+  published.
+- Publishes the Connectors API with `tailscale serve --https=7480`.
+
+It runs on Linux. A macOS machine is refused: the engine would need a launch
+daemon, a Node.js of its own and a build chain there, for a service that
+belongs on a machine that stays on.
+
+## The pieces
+
+```
+agent ── https, tailnet ──> tailscale serve ──> Connectors API (127.0.0.1:7480)
+                                                  ├─ /api/v1/…      the API: admin token or a signed-in screen
+                                                  ├─ /              the screen
+                                                  ├─ /g/<group>/mcp a group's MCP endpoint: a key of that group
+                                                  └─ /oauth/callback where a provider sends the browser back
+                                                        │
+                                                        v
+                                                  engine (127.0.0.1:7481, never published)
+```
+
+The package is the API. The CLI and the screen talk to the Connectors API and
+nothing else; only `connectors_api/comind.py` knows the engine's own routes,
+behind the interface in `connectors_api/engine.py`. Replacing the engine means
+writing that one file again.
+
+## Who may do what
+
+- **The admin API** takes the admin token, as `Authorization: Bearer <token>`.
+  Being in the tailnet is not enough. The token is the package's credential:
+  `devmachine secrets set connectors` keeps it in your keychain and
+  `devmachine credentials push` delivers it to `/etc/devmachine/connectors/env`.
+  The service picks up a new one by itself. Without a token the API refuses
+  every call and says how to deliver one.
+- **The screen** signs in with a code from `devmachine connectors open`, which
+  works once and for five minutes. The browser then holds a session for 30
+  days. The token itself is never typed into a page.
+- **A group's MCP endpoint** takes a key of that group. A key opens one group
+  and nothing else, and the admin token does not open any.
+- **The CLI** reaches the machine over SSH, as `devmachine run` does, and
+  calls the API on the machine itself. So it works from a computer that is
+  not in the tailnet, and the token never leaves the machine.
+
+One limit to know: the engine answers any account on the machine itself, on
+loopback, and lets it sign up for an engine account of its own. Such an
+account sees none of your connections, and the Connectors API gives its
+groups no address. Still, put this package on a machine whose local accounts
+you trust.
+
+No secret comes back out. A header value, a client secret or a token you
+store is kept encrypted by the engine and no command or API call returns it.
+A key is shown once, when it is made; after that only its first characters
+are listed.
+
+## The catalog
+
+`files/service/catalog/` holds one JSON file per service: where it answers,
+how it signs in, and what it needs from you first. Every entry was checked
+against the live service: the address answers, and for a service that signs
+in through a browser, its sign-in accepts a redirect to a tailnet HTTPS
+address.
+
+Three kinds of entry:
+
+- **Sign in and go**, for example Linear, Notion, Sentry, Atlassian, Stripe,
+  Cloudflare, Supabase: `connectors add <id>`, then `connectors connect <id>`.
+- **Your own app first**: Slack, Asana, Gmail, Google Calendar and Google
+  Drive only answer an OAuth client you created. `connectors setup show <id>`
+  says where to create it and gives the exact redirect URL to register;
+  `connectors setup set` stores the client id and secret.
+- **A token**: GitHub and Render take a token you make in their settings.
+
+Anything else is a connection of your own:
+
+```
+devmachine connectors add --name notes --mcp https://mcp.example.com/mcp --oauth
+devmachine connectors add --name billing --openapi https://api.example.com/openapi.json --header Authorization
+```
+
+`--header Name` asks for the value without echoing it.
+
+Some well-known services are left out on purpose, because their sign-in only
+accepts clients they know: Figma, Vercel, Intercom, Square and CircleCI refuse
+a redirect to a tailnet address. Add them as your own connection with a token
+in a header where the service offers one.
+
+### Adding an entry
+
+```json
+{
+  "id": "example",
+  "name": "Example",
+  "category": "Project management",
+  "summary": "Issues and projects in Example.",
+  "icon": {"text": "Ex", "color": "#336699"},
+  "kind": "mcp",
+  "url": "https://mcp.example.com/mcp",
+  "auth": {"type": "mcp_oauth"},
+  "docs": "https://example.com/docs/mcp"
+}
+```
+
+`kind` is `mcp`, `openapi` (with `spec_url` and `base_url`) or `http`.
+`auth.type` is `none`, `mcp_oauth` (the server registers clients by itself),
+`oauth2` (your own app: `authorize_url`, `token_url`, and a `client_id` in
+`setup`) or `bearer` (a token in a header). `setup` lists the fields to ask
+for, `headers` may use them as `{name}`, and `instructions` may use
+`{redirect_url}`. The file name is the id. A test loads every entry and names
+each problem.
+
+## Settings
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `connectors.port` | `7480` | The local port of the Connectors API, and the HTTPS port it is published on. |
+| `connectors.engine_port` | `7481` | The local port of the engine. |
+| `connectors.publish` | `tailnet` | `tailnet` publishes with `tailscale serve`. `none` leaves it on loopback for a proxy of your own, and then needs `base_url`. |
+| `connectors.base_url` | the machine's `ts.net` name and the port | The address clients and sign-in redirects use. `devmachine connectors open` writes it for you, and the app reads it to open the Connectors place. |
+| `connectors.engine_commit` | the commit this package was written for | The comind-mcp commit the engine is built from. |
+| `connectors.node_version` | `20.20.2` | The Node.js release the engine runs on. |
+
+Changing the address after services were connected means signing in to them
+again: a provider remembers the redirect address it was given.
+
+## Where things are
+
+| Path | What |
+| --- | --- |
+| `/var/lib/devmachine-connectors/engine/` | The engine's database: connections, stored accounts (encrypted), groups, key hashes. |
+| `/var/lib/devmachine-connectors/state.json` | What the API keeps itself: which catalog entry a connection came from, screen sessions. |
+| `/etc/devmachine-connectors/engine.env` | The engine's own secrets. **Back this up with the database**: one is useless without the other. |
+| `/etc/devmachine/connectors/env` | The admin token, as `credentials push` delivered it. |
+| `/opt/devmachine-connectors/` | Node.js, the built engine and the API's code. Everything here is rebuilt by a sync. |
+
+## Taking it away
+
+Removing the package from the machine's list stops a sync from managing it.
+It deletes nothing: a sync only adds, and your stored accounts are not
+something to lose by editing a list. To remove it for good, on the machine:
+
+```
+tailscale serve --https=7480 off
+systemctl disable --now devmachine-connectors devmachine-connectors-engine devmachine-connectors-token.path
+rm /etc/systemd/system/devmachine-connectors*
+rm -r /opt/devmachine-connectors /etc/devmachine-connectors /var/lib/devmachine-connectors /etc/devmachine/connectors
+userdel devmachine-connectors
+```
+
+The second `rm` deletes every stored account and key. Revoke what the
+services granted from each service's own settings too: deleting a token here
+does not tell the provider.
+
+## Developing it
+
+```
+python3 -m unittest discover -s packages -p 'test_*.py'
+```
+
+The service is tested against an engine that lives in memory
+(`test/fake_engine.py`). `test/test_comind.py` runs the same adapter against a
+real comind-mcp when `CONNECTORS_TEST_ENGINE` names one, and is skipped
+otherwise.

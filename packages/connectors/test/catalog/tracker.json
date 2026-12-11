@@ -1,0 +1,3 @@
+{"id": "tracker", "name": "Tracker", "category": "Project management", "summary": "Issues of a tracker.",
+ "icon": {"text": "Tr", "color": "#336699"}, "kind": "mcp", "url": "https://mcp.tracker.example.com/mcp",
+ "auth": {"type": "mcp_oauth"}, "docs": "https://tracker.example.com/docs"}
