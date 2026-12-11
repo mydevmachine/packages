@@ -1,0 +1,17 @@
+{
+  "id": "huggingface",
+  "name": "Hugging Face",
+  "category": "AI",
+  "summary": "Search models, datasets, Spaces and papers on the Hub.",
+  "icon": {
+    "text": "Hf",
+    "color": "#FF9D00"
+  },
+  "kind": "mcp",
+  "url": "https://huggingface.co/mcp",
+  "transport": "http",
+  "auth": {
+    "type": "none"
+  },
+  "docs": "https://huggingface.co/docs/hub/agents-mcp"
+}

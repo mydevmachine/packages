@@ -1,0 +1,17 @@
+{
+  "id": "cloudflare-docs",
+  "name": "Cloudflare Docs",
+  "category": "Documents",
+  "summary": "Search Cloudflare's documentation.",
+  "icon": {
+    "text": "Cd",
+    "color": "#F38020"
+  },
+  "kind": "mcp",
+  "url": "https://docs.mcp.cloudflare.com/mcp",
+  "transport": "http",
+  "auth": {
+    "type": "none"
+  },
+  "docs": "https://developers.cloudflare.com/agents/model-context-protocol/cloudflare/servers-for-cloudflare/"
+}

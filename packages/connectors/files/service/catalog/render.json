@@ -1,0 +1,32 @@
+{
+  "id": "render",
+  "name": "Render",
+  "category": "Cloud",
+  "summary": "Services, deploys, logs and databases on Render.",
+  "icon": {
+    "text": "Re",
+    "color": "#4351E8"
+  },
+  "kind": "mcp",
+  "url": "https://mcp.render.com/mcp",
+  "transport": "http",
+  "auth": {
+    "type": "bearer"
+  },
+  "headers": {
+    "Authorization": "Bearer {token}"
+  },
+  "setup": [
+    {
+      "name": "token",
+      "label": "API key",
+      "secret": true,
+      "help": "Render Dashboard > Account Settings > API Keys."
+    }
+  ],
+  "instructions": [
+    "Open the Render Dashboard > Account Settings > API Keys and create a key.",
+    "Store it as this connection's token."
+  ],
+  "docs": "https://render.com/docs/mcp-server"
+}

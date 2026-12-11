@@ -1,0 +1,17 @@
+{
+  "id": "firecrawl",
+  "name": "Firecrawl",
+  "category": "Search",
+  "summary": "Search and scrape the web, without an account and within its limits.",
+  "icon": {
+    "text": "Fi",
+    "color": "#FA5D19"
+  },
+  "kind": "mcp",
+  "url": "https://mcp.firecrawl.dev/v2/mcp",
+  "transport": "http",
+  "auth": {
+    "type": "none"
+  },
+  "docs": "https://docs.firecrawl.dev/mcp-server"
+}

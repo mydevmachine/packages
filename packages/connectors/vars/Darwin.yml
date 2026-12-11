@@ -1,0 +1,20 @@
+---
+devmachine_connectors_group: staff
+devmachine_connectors_root_group: wheel
+# The system's own, by its full path: launchd has no PATH to choose with, and
+# a Homebrew or MacPorts python moves with every upgrade. It is Python 3.9,
+# which the service and the launcher are tested on.
+devmachine_connectors_python: /usr/bin/python3
+# tailscale and git come from Homebrew or MacPorts on a Mac, and neither is on
+# the short PATH Ansible runs with.
+devmachine_connectors_mac_path: "/opt/homebrew/bin:/opt/local/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+devmachine_connectors_build_path: "{{ devmachine_connectors_node }}/bin:{{ devmachine_connectors_mac_path }}"
+devmachine_connectors_tool_env:
+  PATH: "{{ devmachine_connectors_mac_path }}"
+
+devmachine_connectors_launch: "{{ devmachine_connectors_root }}/launch/launch"
+devmachine_connectors_label: devmachine.connectors
+devmachine_connectors_daemons:
+  - "{{ devmachine_connectors_label }}.engine"
+  - "{{ devmachine_connectors_label }}"
+  - "{{ devmachine_connectors_label }}.token"

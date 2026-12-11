@@ -1,0 +1,121 @@
+---
+# A loop over first_found, not a plain include_vars: when no file matches, the
+# loop is empty and the task skips, on ansible-core 2.14 as on the latest.
+- name: Load the names for this system
+  ansible.builtin.include_vars: "{{ devmachine_vars_file }}"
+  loop: "{{ query('ansible.builtin.first_found', devmachine_vars_chain) }}"
+  loop_control:
+    loop_var: devmachine_vars_file
+  vars:
+    devmachine_vars_chain:
+      files:
+        - "{{ ansible_facts['distribution'] }}.yml"
+        - "{{ ansible_facts['pkg_mgr'] }}.yml"
+        - "{{ ansible_facts['os_family'] }}.yml"
+        - default.yml
+      paths:
+        - "{{ role_path }}/vars"
+      skip: true
+
+- name: Check the settings
+  ansible.builtin.assert:
+    quiet: true
+    that:
+      - devmachine_connectors_publish in ['tailnet', 'none']
+      - (devmachine_connectors_port | int) >= 1024
+      - (devmachine_connectors_port | int) <= 65535
+      - (devmachine_connectors_engine_port | int) >= 1024
+      - (devmachine_connectors_engine_port | int) <= 65535
+      - (devmachine_connectors_port | int) != (devmachine_connectors_engine_port | int)
+      - devmachine_connectors_engine_commit is match('^[0-9a-f]{40}$')
+      - devmachine_connectors_publish == 'tailnet' or (devmachine_connectors_base_url | length > 0)
+    fail_msg: >-
+      connectors.publish is tailnet or none, and none needs connectors.base_url.
+      connectors.port and connectors.engine_port are two different ports from
+      1024 to 65535. connectors.engine_commit is a full 40 character commit.
+
+# First, before anything is installed: without the tailnet nothing here is
+# reachable, and a sign-in redirect needs the machine's HTTPS name.
+- name: Check the tailnet before doing any work
+  ansible.builtin.import_tasks: tailnet.yml
+  when: devmachine_connectors_publish == 'tailnet'
+
+- name: Work out the address clients use
+  ansible.builtin.set_fact:
+    devmachine_connectors_public_url: >-
+      {{ (devmachine_connectors_base_url | regex_replace('/+$', ''))
+         if devmachine_connectors_base_url | length > 0
+         else 'https://' ~ (devmachine_connectors_tailnet_name | default('unknown.invalid')) ~ ':' ~ (devmachine_connectors_port | int) }}
+
+# macOS brings git and tar with its command line tools, which Ansible already
+# needed to get this far.
+- name: Install what the build needs
+  ansible.builtin.package:
+    name:
+      - git
+      - tar
+    state: present
+  when: ansible_facts['system'] == 'Linux'
+
+- name: Make the account the service runs as
+  ansible.builtin.user:
+    name: "{{ devmachine_connectors_user }}"
+    system: true
+    shell: /usr/sbin/nologin
+    home: "{{ devmachine_connectors_state }}"
+    create_home: false
+  when: ansible_facts['system'] == 'Linux'
+
+# hidden keeps it off the Mac's login window: nobody ever logs in to it.
+- name: Make the account the service runs as, on macOS
+  ansible.builtin.user:
+    name: "{{ devmachine_connectors_user }}"
+    system: true
+    hidden: true
+    group: "{{ devmachine_connectors_group }}"
+    shell: /usr/bin/false
+    home: "{{ devmachine_connectors_state }}"
+    create_home: false
+  when: ansible_facts['system'] == 'Darwin'
+
+- name: Make its folders
+  ansible.builtin.file:
+    path: "{{ devmachine_connectors_item.path }}"
+    state: directory
+    owner: "{{ devmachine_connectors_item.owner }}"
+    group: "{{ (devmachine_connectors_item.owner == 'root') | ternary(devmachine_connectors_root_group, devmachine_connectors_group) }}"
+    mode: "{{ devmachine_connectors_item.mode }}"
+  loop:
+    - {path: "{{ devmachine_connectors_root }}", owner: root, mode: "0755"}
+    - {path: "{{ devmachine_connectors_root }}/engine", owner: "{{ devmachine_connectors_user }}", mode: "0755"}
+    - {path: "{{ devmachine_connectors_etc }}", owner: root, mode: "0755"}
+    - {path: "{{ devmachine_connectors_state }}", owner: "{{ devmachine_connectors_user }}", mode: "0700"}
+    - {path: "{{ devmachine_connectors_state }}/engine", owner: "{{ devmachine_connectors_user }}", mode: "0700"}
+  loop_control:
+    loop_var: devmachine_connectors_item
+    label: "{{ devmachine_connectors_item.path }}"
+
+- name: Install Node.js for the engine
+  ansible.builtin.import_tasks: node.yml
+
+- name: Build the engine
+  ansible.builtin.import_tasks: engine.yml
+
+- name: Install the Connectors API
+  ansible.builtin.import_tasks: service.yml
+
+- name: Keep both running through launchd
+  ansible.builtin.import_tasks: Darwin.yml
+  when: ansible_facts['system'] == 'Darwin'
+
+- name: Publish it inside the tailnet
+  ansible.builtin.import_tasks: publish.yml
+  when: devmachine_connectors_publish == 'tailnet'
+
+- name: Say where it answers
+  ansible.builtin.debug:
+    msg: >-
+      Connectors answers at {{ devmachine_connectors_public_url }}, for
+      devices in your tailnet only. Give it an admin token once with
+      `devmachine secrets set connectors` and `devmachine credentials push`,
+      then use `devmachine connectors status`.

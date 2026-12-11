@@ -1,0 +1,33 @@
+---
+devmachine_connectors_port: 7480
+devmachine_connectors_engine_port: 7481
+devmachine_connectors_publish: tailnet
+devmachine_connectors_base_url: ""
+devmachine_connectors_engine_commit: 830a0c2c8569aec889b7476fc4ff1468dcdb630b
+devmachine_connectors_node_version: "20.20.2"
+
+devmachine_connectors_user: devmachine-connectors
+devmachine_connectors_root: /opt/devmachine-connectors
+devmachine_connectors_state: /var/lib/devmachine-connectors
+devmachine_connectors_etc: /etc/devmachine-connectors
+devmachine_connectors_token_file: /etc/devmachine/connectors/env
+devmachine_connectors_engine_repo: https://github.com/comind-pro/comind-mcp.git
+devmachine_connectors_node_url: https://nodejs.org/dist
+devmachine_connectors_patch: oauth-callback-public-base-url.patch
+
+# What differs on macOS is in vars/Darwin.yml. These are the Linux values.
+devmachine_connectors_group: "{{ devmachine_connectors_user }}"
+devmachine_connectors_root_group: root
+devmachine_connectors_python: python3
+devmachine_connectors_build_path: "{{ devmachine_connectors_node }}/bin:/usr/local/bin:/usr/bin:/bin"
+devmachine_connectors_tool_env: {}
+
+devmachine_connectors_node_architectures:
+  x86_64: x64
+  aarch64: arm64
+  arm64: arm64
+devmachine_connectors_node_name: >-
+  node-v{{ devmachine_connectors_node_version }}-{{ ansible_facts['system'] | lower }}-{{
+  devmachine_connectors_node_architectures.get(ansible_facts['architecture'], ansible_facts['architecture']) }}
+devmachine_connectors_node: "{{ devmachine_connectors_root }}/{{ devmachine_connectors_node_name }}"
+devmachine_connectors_engine: "{{ devmachine_connectors_root }}/engine/{{ devmachine_connectors_engine_commit }}"

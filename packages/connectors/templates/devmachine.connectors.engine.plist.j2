@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>{{ devmachine_connectors_label | e }}.engine</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>{{ devmachine_connectors_python | e }}</string>
+    <string>{{ devmachine_connectors_launch | e }}</string>
+    <string>--user</string>
+    <string>{{ devmachine_connectors_user | e }}</string>
+    <string>--env-file</string>
+    <string>{{ devmachine_connectors_etc | e }}/engine.env</string>
+    <string>--</string>
+    <string>{{ devmachine_connectors_node | e }}/bin/node</string>
+    <string>dist/index.js</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>{{ devmachine_connectors_engine | e }}/server</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>NODE_ENV</key>
+    <string>production</string>
+    <key>SERVER_ENV</key>
+    <string>production</string>
+    <key>HOST</key>
+    <string>127.0.0.1</string>
+    <key>PORT</key>
+    <string>{{ devmachine_connectors_engine_port | int }}</string>
+    <key>DATABASE_URL</key>
+    <string>file:{{ devmachine_connectors_state | e }}/engine/comind</string>
+    <key>PUBLIC_BASE_URL</key>
+    <string>{{ devmachine_connectors_public_url | e }}</string>
+    <key>HOME</key>
+    <string>{{ devmachine_connectors_state | e }}</string>
+    <key>PATH</key>
+    <string>/usr/bin:/bin:/usr/sbin:/sbin</string>
+  </dict>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>ThrottleInterval</key>
+  <integer>5</integer>
+  <key>StandardOutPath</key>
+  <string>/var/log/devmachine-connectors-engine.log</string>
+  <key>StandardErrorPath</key>
+  <string>/var/log/devmachine-connectors-engine.log</string>
+</dict>
+</plist>

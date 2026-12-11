@@ -1,0 +1,17 @@
+{
+  "id": "jam",
+  "name": "Jam",
+  "category": "Development",
+  "summary": "Bug reports recorded with Jam.",
+  "icon": {
+    "text": "Ja",
+    "color": "#7C3AED"
+  },
+  "kind": "mcp",
+  "url": "https://mcp.jam.dev/mcp",
+  "transport": "http",
+  "auth": {
+    "type": "mcp_oauth"
+  },
+  "docs": "https://jam.dev/docs/jam-mcp"
+}

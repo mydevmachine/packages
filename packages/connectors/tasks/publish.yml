@@ -1,0 +1,24 @@
+---
+- name: Read what tailscale serves now
+  ansible.builtin.command: tailscale serve status --json
+  environment: "{{ devmachine_connectors_tool_env }}"
+  register: devmachine_connectors_served
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+# The status names each proxy by where it sends the traffic, so the port's
+# own loopback address in it means this is already done.
+- name: Publish the port over HTTPS, inside the tailnet only
+  environment: "{{ devmachine_connectors_tool_env }}"
+  ansible.builtin.command:
+    argv:
+      - tailscale
+      - serve
+      - --bg
+      - "--https={{ devmachine_connectors_port | int }}"
+      - "http://127.0.0.1:{{ devmachine_connectors_port | int }}"
+  when:
+    - not ansible_check_mode
+    - devmachine_connectors_served.rc == 0
+    - ('http://127.0.0.1:' ~ (devmachine_connectors_port | int)) not in devmachine_connectors_served.stdout

@@ -1,0 +1,17 @@
+{
+  "id": "monday",
+  "name": "monday.com",
+  "category": "Project management",
+  "summary": "Boards and items in monday.com.",
+  "icon": {
+    "text": "Mc",
+    "color": "#6161FF"
+  },
+  "kind": "mcp",
+  "url": "https://mcp.monday.com/mcp",
+  "transport": "http",
+  "auth": {
+    "type": "mcp_oauth"
+  },
+  "docs": "https://developer.monday.com/apps/docs/mondaycom-mcp-integration"
+}

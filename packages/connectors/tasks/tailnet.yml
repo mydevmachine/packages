@@ -1,0 +1,48 @@
+---
+- name: Ask Tailscale about this machine
+  ansible.builtin.command: tailscale status --json
+  environment: "{{ devmachine_connectors_tool_env }}"
+  register: devmachine_connectors_tailscale
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Read what it said
+  ansible.builtin.set_fact:
+    devmachine_connectors_tailnet: >-
+      {{ (devmachine_connectors_tailscale.stdout | default('{}', true) | from_json)
+         if devmachine_connectors_tailscale.rc == 0 else {} }}
+
+- name: Name what is missing
+  ansible.builtin.set_fact:
+    devmachine_connectors_tailnet_name: "{{ (devmachine_connectors_tailnet.Self.DNSName | default('')) | regex_replace('\\.$', '') }}"
+    devmachine_connectors_tailnet_problem: >-
+      {%- if devmachine_connectors_tailscale.rc != 0 -%}
+      Tailscale is not installed or not running on this machine. Connectors
+      is only reachable through your tailnet: add the tailscale package to
+      the machine, sync, and join it with `devmachine login tailscale`.
+      {%- elif devmachine_connectors_tailnet.BackendState | default('') != 'Running' -%}
+      Tailscale is installed but this machine has not joined your tailnet
+      (state: {{ devmachine_connectors_tailnet.BackendState | default('unknown') }}).
+      Join it with `devmachine login tailscale`, then sync again.
+      {%- elif (devmachine_connectors_tailnet.CertDomains | default([], true)) | length == 0 -%}
+      Your tailnet has HTTPS certificates turned off, and a sign-in redirect
+      needs HTTPS. Turn on MagicDNS and HTTPS Certificates in the Tailscale
+      admin console, under DNS, then sync again.
+      {%- endif -%}
+
+# A dry run before the first sync finds a machine where tailscale is not
+# installed yet, and that sync is what installs it: it warns and goes on.
+- name: Warn in a dry run
+  ansible.builtin.debug:
+    msg: "WARNING: connectors will not install as things are. {{ devmachine_connectors_tailnet_problem }}"
+  when:
+    - ansible_check_mode
+    - devmachine_connectors_tailnet_problem | length > 0
+
+- name: Stop before installing anything
+  ansible.builtin.fail:
+    msg: "connectors was not installed. {{ devmachine_connectors_tailnet_problem }}"
+  when:
+    - not ansible_check_mode
+    - devmachine_connectors_tailnet_problem | length > 0

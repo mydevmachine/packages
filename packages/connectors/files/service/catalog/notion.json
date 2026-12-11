@@ -1,0 +1,17 @@
+{
+  "id": "notion",
+  "name": "Notion",
+  "category": "Documents",
+  "summary": "Pages, databases and comments of a Notion workspace.",
+  "icon": {
+    "text": "No",
+    "color": "#191919"
+  },
+  "kind": "mcp",
+  "url": "https://mcp.notion.com/mcp",
+  "transport": "http",
+  "auth": {
+    "type": "mcp_oauth"
+  },
+  "docs": "https://developers.notion.com/guides/mcp/overview"
+}

@@ -1,0 +1,229 @@
+format: 1
+name: connectors
+title: Connectors
+summary: The accounts your agents use, and the groups that share them.
+icon: point.3.connected.trianglepath.dotted
+sidebar: true
+order: 50
+screen:
+  kind: views
+  sources:
+    connectors: {run: connectors, every: 60s}
+    setup: {run: setup}
+    groups: {run: groups}
+    keys: {run: keys}
+    state: {run: "state {id}"}
+    setup-fields: {run: "setup-fields {id}"}
+    setup-steps: {run: "setup-steps {id}"}
+    tools-list: {run: "tools-list {id}"}
+    connections: {run: connections}
+    group-members: {run: "group-members {id}"}
+    group-keys: {run: "group-keys {id}"}
+    member-fields: {run: "member-fields {item.id} {pick.id}"}
+  tabs:
+    - id: connections
+      title: Connections
+      view: list
+      source: connectors
+      search: true
+      filters:
+        - field: origin
+          title: Show
+          style: segmented
+          options:
+            - {value: installed, title: Installed, when: "installed == true"}
+            - {value: catalog, title: Catalog, when: "origin == catalog"}
+            - {value: custom, title: Custom, when: "origin == custom"}
+      row:
+        title: "{name}"
+        detail: "{detail}"
+        badges:
+          - text: "{status}"
+            when: "installed == true"
+            tones: {connected: ok, needs sign-in: info, needs configuration: warn, error: bad}
+          - "{origin}"
+      empty: {title: No connectors, detail: Nothing matches what you typed.}
+      actions:
+        primary: {title: Add custom, icon: plus, open: add-custom}
+        row:
+          - {title: Connect, style: primary, open: connect, when: "state == available"}
+          - {title: Sign in, style: primary, open: connect, when: "state == needs_auth"}
+          - {title: Configure, style: primary, open: connect, when: "state == needs_setup"}
+          - {title: Fix, style: primary, open: connect, when: "state == error"}
+          - {title: What it needs first, open: needs, when: "setup == true"}
+          - {title: Sign in again, open: connect, when: "state == connected"}
+          - {title: Tools, open: tools, when: "installed == true"}
+          - {title: Test, run: "test {id}", when: "installed == true"}
+          - {title: Read its tools again, run: "refresh {id}", when: "state == connected"}
+          - {title: Rename, open: rename, when: "installed == true"}
+          - title: Remove
+            style: destructive
+            run: "remove {id}"
+            when: "installed == true"
+            confirm: {title: "Remove {name}?", detail: "Its tools leave every group, and the account it holds is deleted from the machine.", destructive: true}
+    - id: setup
+      title: Needs configuration
+      badge: {source: setup, when: "complete == false"}
+      view: list
+      source: setup
+      row:
+        title: "{name}"
+        detail: "{detail}"
+        badges: [{text: "{state}", tones: {configured: ok, needs configuration: warn}}]
+      empty: {title: Nothing needs configuration, detail: A service that wants an app or a token of your own shows here.}
+      actions:
+        row:
+          - {title: Configure, style: primary, open: configure}
+          - {title: What it needs first, open: needs}
+    - id: groups
+      title: Groups
+      view: list
+      source: groups
+      row:
+        title: "{name}"
+        detail: "{detail}"
+        badges:
+          - {text: "{holds}", tones: {everything: ok}}
+          - "{keys}"
+      open: group
+      empty: {title: No groups yet, detail: "A group is what an agent connects to. Make one with everything, or one you pick."}
+      actions:
+        primary: {title: New group, style: primary, icon: plus, open: new-group}
+        row:
+          - {title: Connect an agent, style: primary, open: agent}
+          - {title: Add or change a connection, open: member, when: "all == false"}
+          - {title: Hold every connection, run: "group-all {id} on", when: "all == false"}
+          - {title: Stop holding every connection, run: "group-all {id} off", when: "all == true"}
+          - {title: Copy the MCP address, copy: "{url}"}
+          - title: Delete
+            style: destructive
+            run: "group-delete {id}"
+            confirm: {title: "Delete {name}?", detail: Every agent that uses it stops reaching it at once. The connections stay., destructive: true}
+    - id: keys
+      title: Keys
+      view: list
+      source: keys
+      group: group
+      row: {title: "{label}", detail: "{detail}"}
+      empty: {title: No keys yet, detail: "Connect an agent, on a group, makes the first one."}
+      actions:
+        row:
+          - title: Rotate
+            run: "key-rotate {id}"
+            confirm: {title: "Rotate {label}?", detail: The old key stops working at once.}
+          - title: Revoke
+            style: destructive
+            run: "key-revoke {id}"
+            confirm: {title: "Revoke {label}?", detail: Whatever uses it stops working at once., destructive: true}
+  details:
+    group:
+      title: "{name}"
+      fields:
+        - {title: MCP address, value: "{url}", copy: true}
+        - {title: Holds, value: "{holds}"}
+        - {title: About, value: "{description}"}
+      lists:
+        - title: Connections
+          source: group-members
+          row: {title: "{name}", detail: "{detail}"}
+          empty: {title: No connections yet}
+        - title: Keys
+          source: group-keys
+          row: {title: "{label}", detail: "{detail}"}
+          empty: {title: No keys yet, detail: Connect an agent makes the first one.}
+      actions:
+        - {title: Connect an agent, style: primary, open: agent}
+        - {title: Add or change a connection, open: member, when: "all == false"}
+    needs:
+      title: "{name}"
+      source: setup-steps
+      fields:
+        - {title: What to do, value: "{steps}"}
+        - {title: Redirect URL to register, value: "{redirect_url}", copy: true}
+        - {title: Documentation, value: "{docs}", copy: true}
+      actions:
+        - {title: Open the documentation, url: "{docs}"}
+        - {title: Configure, style: primary, open: connect}
+  forms:
+    connect:
+      title: "Connect {name}"
+      steps:
+        - title: What to do first
+          when: "setup == true"
+          source: setup-steps
+          note: "{step.note}"
+        - title: Values only you have
+          when: "setup == true"
+          fields_from: setup-fields
+      submit:
+        title: Connect
+        run: "connect {id}"
+        await: {run: "state {id}", until: "state == connected", every: 3s, timeout: 5m}
+    configure:
+      title: "Configure {name}"
+      steps:
+        - fields_from: setup-fields
+      submit: {title: Save, run: "setup-set {id}"}
+    add-custom:
+      title: Add a connector of your own
+      steps:
+        - fields:
+            - {id: name, title: Name, type: text, required: true, placeholder: my-service, help: "Lower case letters, digits, dashes and underscores."}
+            - id: kind
+              title: Kind
+              type: select
+              default: mcp
+              options: [{value: mcp, title: MCP server}, {value: openapi, title: API with an OpenAPI document}, {value: http, title: API described by hand}]
+            - {id: url, title: MCP address, type: url, placeholder: "https://mcp.example.com/mcp", when: "form.kind == mcp"}
+            - {id: oauth, title: It signs in through a browser, type: toggle, default: "false", when: "form.kind == mcp"}
+            - {id: spec_url, title: OpenAPI document, type: url, placeholder: "https://api.example.com/openapi.json", help: "OpenAPI 3, as JSON.", when: "form.kind == openapi"}
+            - {id: base_url, title: Base address, type: url, placeholder: "https://api.example.com", when: "form.kind in [openapi, http]"}
+            - {id: endpoints, title: Calls, type: textarea, placeholder: "health=GET /health", help: "One per line, as name=METHOD /path.", when: "form.kind == http"}
+            - {id: header_name, title: Header, type: text, placeholder: Authorization, help: "Sent with every call. Leave both empty for none."}
+            - {id: header_value, title: Header value, type: secret, help: "Kept as a secret on the machine and never shown again."}
+      submit: {title: Add, run: add-custom}
+    rename:
+      title: "Rename {connection}"
+      steps:
+        - fields:
+            - {id: name, title: New name, type: text, required: true, default: "{connection}", help: "Its tools are named after it."}
+      submit: {title: Rename, run: "rename {id}"}
+    tools:
+      title: "Tools of {name}"
+      steps:
+        - fields_from: tools-list
+      submit: {title: Save, run: "tools-save {id}"}
+    new-group:
+      title: New group
+      steps:
+        - fields:
+            - {id: name, title: Name, type: text, required: true, default: everything, help: "It is part of the group's MCP address."}
+            - id: holds
+              title: What it holds
+              type: select
+              default: everything
+              options: [{value: everything, title: "Everything: every connection, now and later"}, {value: chosen, title: Connections you pick}]
+            - {id: description, title: Description, type: text}
+      submit: {title: Create, run: group-new}
+    member:
+      title: "A connection of {item.name}"
+      steps:
+        - title: Which connection
+          pick: {source: connections, title: "{name}", detail: "{detail}", search: true}
+        - fields:
+            - id: mode
+              title: "What {item.name} gets of it"
+              type: select
+              default: all
+              options: [{value: all, title: All tools}, {value: read-only, title: Read-only tools}, {value: chosen, title: Tools you choose}, {value: out, title: "Nothing, take it out of the group"}]
+        - title: Tools
+          when: "form.mode == chosen"
+          fields_from: member-fields
+      submit: {title: Save, run: "member-set {item.id} {pick.id}"}
+    agent:
+      title: "Connect an agent to {name}"
+      steps:
+        - note: "Give the agent a key of its own, so it can be taken away later without cutting off the others. Leave the label empty to see the address and the configuration without making a key."
+        - fields:
+            - {id: label, title: Whose key it is, type: text, placeholder: laptop}
+      submit: {title: Show the configuration, run: "agent {id}"}

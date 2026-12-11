@@ -1,0 +1,17 @@
+{
+  "id": "cloudflare-casb",
+  "name": "Cloudflare One CASB",
+  "category": "Cloud",
+  "summary": "Misconfigurations found in connected SaaS apps.",
+  "icon": {
+    "text": "Co",
+    "color": "#F38020"
+  },
+  "kind": "mcp",
+  "url": "https://casb.mcp.cloudflare.com/mcp",
+  "transport": "http",
+  "auth": {
+    "type": "mcp_oauth"
+  },
+  "docs": "https://developers.cloudflare.com/agents/model-context-protocol/cloudflare/servers-for-cloudflare/"
+}

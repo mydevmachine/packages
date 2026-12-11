@@ -1,0 +1,17 @@
+{
+  "id": "grafana",
+  "name": "Grafana Cloud",
+  "category": "Observability",
+  "summary": "Dashboards and data sources in Grafana Cloud.",
+  "icon": {
+    "text": "Gc",
+    "color": "#F46800"
+  },
+  "kind": "mcp",
+  "url": "https://mcp.grafana.com/mcp",
+  "transport": "http",
+  "auth": {
+    "type": "mcp_oauth"
+  },
+  "docs": "https://grafana.com/docs/grafana-cloud/platform/grafana-assistant/"
+}

@@ -1,0 +1,17 @@
+{
+  "id": "todoist",
+  "name": "Todoist",
+  "category": "Project management",
+  "summary": "Tasks and projects in Todoist.",
+  "icon": {
+    "text": "To",
+    "color": "#E44332"
+  },
+  "kind": "mcp",
+  "url": "https://ai.todoist.net/mcp",
+  "transport": "http",
+  "auth": {
+    "type": "mcp_oauth"
+  },
+  "docs": "https://developer.todoist.com/api/v1/#tag/Todoist-MCP"
+}

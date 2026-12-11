@@ -1,0 +1,697 @@
+#!/usr/bin/env python3
+"""What the operator's computer asks the Connectors service, through
+`devmachine run --package connectors --machine <machine> -- <command>`.
+
+api <METHOD> <path>   one call to the Connectors API on this machine, with the
+                      JSON body on standard input; prints the JSON answer
+status                whether the service is installed, running and published
+
+The other commands are the ones the app's Connectors screen runs: they are
+listed at SOURCES and ACTIONS below, and described in apps/connectors/app.yml.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+
+SETTINGS = os.environ.get("CONNECTORS_SETTINGS", "/etc/devmachine-connectors/connectors.json")
+TOKEN_FILE = os.environ.get("CONNECTORS_TOKEN_FILE", "/etc/devmachine/connectors/env")
+TOKEN_NAME = "CONNECTORS_ADMIN_TOKEN"
+METHODS = ("GET", "POST", "PUT", "PATCH", "DELETE")
+NO_TOKEN = (
+    "this machine has no admin token yet: run `devmachine secrets set connectors`, "
+    "then `devmachine credentials push`"
+)
+
+
+def settings():
+    try:
+        with open(SETTINGS, encoding="utf-8") as handle:
+            return json.load(handle)
+    except (OSError, ValueError):
+        return {}
+
+
+def token_in(text):
+    found = re.search(r"^" + TOKEN_NAME + r"=(.*)$", text, re.M)
+    if not found:
+        return ""
+    value = found.group(1).strip()
+    if len(value) >= 2 and value[0] == value[-1] == "'":
+        value = value[1:-1].replace("'\\''", "'")
+    return value
+
+
+def admin_token():
+    """The token is sourced before this runs when the login can read its file.
+    An admin login that is not root reads it through sudo."""
+    if os.environ.get(TOKEN_NAME):
+        return os.environ[TOKEN_NAME]
+    try:
+        with open(TOKEN_FILE, encoding="utf-8") as handle:
+            return token_in(handle.read())
+    except OSError:
+        pass
+    try:
+        result = subprocess.run(["sudo", "-n", "cat", TOKEN_FILE], capture_output=True, text=True, check=False, timeout=10)
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+    return token_in(result.stdout) if result.returncode == 0 else ""
+
+
+def call(method, path, body=None, token="", timeout=180):
+    listen = settings().get("listen") or "127.0.0.1:7480"
+    headers = {"accept": "application/json"}
+    if token:
+        headers["authorization"] = "Bearer " + token
+    if body:
+        headers["content-type"] = "application/json"
+    request = urllib.request.Request(f"http://{listen}{path}", data=body or None, method=method, headers=headers)
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            return response.status, response.read().decode()
+    except urllib.error.HTTPError as err:
+        with err:
+            return err.code, err.read().decode()
+    except (OSError, ValueError) as err:
+        log = "/var/log/devmachine-connectors.log" if sys.platform == "darwin" else "`journalctl -u devmachine-connectors`"
+        return 0, json.dumps({"error": {"kind": "service_down", "message": (
+            f"the Connectors service does not answer on {listen} ({err}): sync the machine, or read {log}")}})
+
+
+def fail(kind, message):
+    print(json.dumps({"error": {"kind": kind, "message": message}}))
+    return 1
+
+
+def api(args):
+    if len(args) != 2 or args[0].upper() not in METHODS or not args[1].startswith("/api/v1/"):
+        return fail("usage", "api <METHOD> <path under /api/v1/>, with the JSON body on standard input")
+    body = b"" if sys.stdin.isatty() else sys.stdin.buffer.read()
+    token = admin_token()
+    if not token:
+        return fail("no_admin_token", NO_TOKEN)
+    status, text = call(args[0].upper(), args[1], body.strip(), token)
+    print(text)
+    return 0 if 200 <= status < 300 else 1
+
+
+def tailnet():
+    path = os.pathsep.join([os.environ.get("PATH", "/usr/bin:/bin"), "/usr/local/bin", "/usr/sbin",
+                            "/opt/homebrew/bin", "/opt/local/bin"])
+    try:
+        result = subprocess.run(["tailscale", "status", "--json"], env=dict(os.environ, PATH=path),
+                                capture_output=True, text=True, check=False, timeout=10)
+        status = json.loads(result.stdout)
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return {"state": "absent", "name": ""}
+    name = ((status.get("Self") or {}).get("DNSName") or "").rstrip(".")
+    return {"state": status.get("BackendState") or "unknown", "name": name}
+
+
+def status():
+    known = settings()
+    report = {
+        "installed": bool(known),
+        "base_url": known.get("base_url", ""),
+        "publish": known.get("publish", ""),
+        "engine_commit": known.get("engine_commit", ""),
+        "tailnet": tailnet(),
+        "admin_token": bool(admin_token()),
+    }
+    code, _ = call("GET", "/healthz", timeout=5)
+    report["running"] = code == 200
+    if report["running"] and report["admin_token"]:
+        code, text = call("GET", "/api/v1/status", token=admin_token(), timeout=30)
+        if code == 200:
+            report["service"] = json.loads(text)
+    print(json.dumps(report))
+    return 0
+
+
+# What follows is the screen the macOS app draws from apps/connectors/app.yml.
+# A source prints the JSON a list or a form is drawn from. An action reads
+# {"values", "item"} on its input and prints {"ok", ...}.
+
+class Refused(Exception):
+    def __init__(self, message, kind=""):
+        super().__init__(message)
+        self.message = message
+        self.kind = kind
+
+
+def ask(method, path, body=None):
+    token = admin_token()
+    if not token:
+        raise Refused(NO_TOKEN, "no_admin_token")
+    raw = json.dumps(body).encode() if body is not None else None
+    status, text = call(method, "/api/v1" + path, raw, token)
+    try:
+        answer = json.loads(text) if text.strip() else {}
+    except ValueError:
+        raise Refused("the Connectors service answered something that is not JSON")
+    if not 200 <= status < 300:
+        error = answer.get("error") or {}
+        raise Refused(error.get("message") or f"the Connectors service answered {status}", error.get("kind", ""))
+    return answer
+
+
+def seg(text):
+    return urllib.parse.quote(str(text), safe="")
+
+
+def said():
+    """What the app sent: the form's values and the row at hand."""
+    try:
+        sent = json.loads(sys.stdin.read() or "{}") if not sys.stdin.isatty() else {}
+    except ValueError:
+        sent = {}
+    values = sent.get("values") if isinstance(sent.get("values"), dict) else {}
+    item = sent.get("item") if isinstance(sent.get("item"), dict) else {}
+    return values, item
+
+
+def text_of(values, name):
+    value = values.get(name)
+    return value.strip() if isinstance(value, str) else ""
+
+
+def field_id(prefix, name):
+    return prefix + re.sub(r"[^a-z0-9]+", "_", name.lower())
+
+
+STATE_WORDS = {"available": "not added", "needs_setup": "needs configuration", "needs_auth": "needs sign-in",
+               "connected": "connected", "error": "error"}
+
+
+def connector_row(row):
+    groups = ", ".join(row["groups"])
+    if not row["installed"]:
+        detail = row["summary"]
+    elif row["state"] == "connected":
+        detail = f"{row['tools']['enabled']} of {row['tools']['total']} tools on" + (f" · in {groups}" if groups else " · in no group")
+    else:
+        detail = row["message"] or row["summary"] or STATE_WORDS[row["state"]]
+    setup = row["state"] == "needs_setup" or bool(row.get("needs_setup")) or row["action"] == "configure"
+    return {
+        "id": row["key"], "name": row["title"], "connection": row["connection"] or "", "catalog": row["catalog"] or "",
+        "detail": detail, "category": row["category"] or "Custom", "origin": row["origin"],
+        "installed": "true" if row["installed"] else "false", "state": row["state"], "status": STATE_WORDS[row["state"]],
+        "setup": "true" if setup else "false", "kind": row["kind"], "groups": groups,
+        "tools": f"{row['tools']['enabled']} of {row['tools']['total']}",
+    }
+
+
+def src_connectors(args):
+    return [connector_row(row) for row in ask("GET", "/browse")["rows"]]
+
+
+def connection_of(key, make=False):
+    """The connection a row stands for. A catalog row that is not added yet
+    is added under the entry's own name when make says so."""
+    kind, _, name = key.partition(":")
+    if kind == "connection":
+        return name
+    if kind != "catalog" or not name:
+        raise Refused(f"{key!r} is not a row of the list")
+    for row in ask("GET", "/browse?filter=installed")["rows"]:
+        if row["catalog"] == name and row["connection"] == name:
+            return name
+    if not make:
+        return ""
+    return ask("POST", "/connections", {"catalog": name})["name"]
+
+
+def src_state(args):
+    name = connection_of(args[0])
+    if not name:
+        return {"id": args[0], "state": "available"}
+    row = ask("GET", "/connections/" + seg(name))
+    state = {"needs_configuration": "needs_setup"}.get(row["status"], row["status"])
+    return {"id": args[0], "connection": name, "state": state, "message": row["message"]}
+
+
+def setup_fields(view):
+    fields = []
+    for field in view["fields"]:
+        entry = {"id": field["name"], "title": field["label"], "type": "secret" if field["secret"] else "text",
+                 "required": bool(field["required"]) and not field["set"], "help": field.get("help", "")}
+        if field["set"]:
+            entry["placeholder"] = "set: type to replace"
+        if not field["secret"] and field.get("value"):
+            entry["default"] = field["value"]
+        fields.append(entry)
+    return fields
+
+
+def src_setup_fields(args):
+    """The fields a row asks for before it can connect. For a catalog row
+    that is not added yet they come from the catalog entry."""
+    kind, _, name = args[0].partition(":")
+    added = connection_of(args[0])
+    if added:
+        return {"fields": setup_fields(ask("GET", "/setup/" + seg(added)))}
+    entry = ask("GET", "/catalog/" + seg(name))
+    return {"fields": [{"id": f["name"], "title": f["label"], "type": "secret" if f["secret"] else "text",
+                        "required": bool(f["required"]), "help": f.get("help", "")} for f in entry["setup"]]}
+
+
+def src_setup_steps(args):
+    """What to create first, and where, as the lines of a detail panel."""
+    kind, _, name = args[0].partition(":")
+    added = connection_of(args[0])
+    if added:
+        view = ask("GET", "/setup/" + seg(added))
+        steps, redirect, docs, title = view["instructions"], view["redirect_url"], view["docs"], view["title"]
+    else:
+        entry = ask("GET", "/catalog/" + seg(name))
+        steps, docs, title = entry["instructions"], entry["docs"], entry["name"]
+        redirect = ask("GET", "/status")["base_url"] + "/oauth/callback" if entry["auth"]["type"] != "bearer" else ""
+    listed = "\n".join(f"{i + 1}. {line}" for i, line in enumerate(steps))
+    note = listed + (f"\n\nRedirect URL to register: {redirect}" if redirect else "")
+    return {"id": args[0], "name": title, "steps": listed, "note": note, "redirect_url": redirect, "docs": docs,
+            "setup": "true"}
+
+
+def src_setup(args):
+    rows = []
+    for view in ask("GET", "/setup")["setup"]:
+        missing = [f["label"] for f in view["fields"] if f["required"] and not f["set"]]
+        rows.append({"id": "connection:" + view["connection"], "name": view["title"], "connection": view["connection"],
+                     "complete": "true" if view["complete"] else "false",
+                     "state": "configured" if view["complete"] else "needs configuration",
+                     "detail": ("Missing: " + ", ".join(missing)) if missing else "Nothing is missing.",
+                     "setup": "true"})
+    return rows
+
+
+def src_groups(args):
+    rows = []
+    for group in ask("GET", "/groups")["groups"]:
+        held = ", ".join(f"{c['name']} ({c['tools']})" for c in group["connections"]) or "no connections yet"
+        rows.append({"id": group["name"], "name": group["name"], "url": group["url"], "description": group["description"],
+                     "all": "true" if group["all"] else "false", "holds": "everything" if group["all"] else "chosen",
+                     "detail": (group["description"] + " · " if group["description"] else "") + held,
+                     "keys": f"{group['keys']} key" + ("" if group["keys"] == 1 else "s")})
+    return rows
+
+
+def src_keys(args):
+    rows = []
+    for group in ask("GET", "/groups")["groups"]:
+        for key in ask("GET", f"/groups/{seg(group['name'])}/keys")["keys"]:
+            rows.append({"id": group["name"] + "/" + key["id"], "group": group["name"], "key": key["id"],
+                         "label": key["label"] or "key", "detail": f"starts with cmd_{key['prefix']} · made {key['created_at'][:10]}"})
+    return rows
+
+
+MODES = [{"value": "out", "title": "Not in this group"}, {"value": "all", "title": "All tools"},
+         {"value": "read-only", "title": "Read-only tools"}, {"value": "chosen", "title": "Chosen tools"}]
+
+
+def src_group_fields(args):
+    """One choice per connection, and the tools to choose from when the
+    choice is `chosen`. A tool list left empty keeps the tools chosen before."""
+    group = ask("GET", "/groups/" + seg(args[0]))
+    fields = [{"id": "everything", "title": "It holds every connection, now and later", "type": "toggle",
+               "default": "true" if group["all"] else "false"}]
+    inside = {c["name"]: c for c in group["connections"]}
+    for row in ask("GET", "/connections")["connections"]:
+        mine = inside.get(row["name"])
+        mode = {"specific": "chosen"}.get(mine["mode"], mine["mode"]) if mine else "out"
+        mode_id = field_id("mode_", row["name"])
+        fields.append({"id": mode_id, "title": row["name"], "type": "select", "options": MODES, "default": mode,
+                       "help": f"{row['tools']['total']} tools", "when": "form.everything == false"})
+        names = [tool["name"] for tool in ask("GET", f"/connections/{seg(row['name'])}/tools")["tools"]]
+        if names:
+            kept = f"Leave empty to keep the {mine['tools']} chosen now." if mine and mode == "chosen" else ""
+            fields.append({"id": field_id("tools_", row["name"]), "title": f"Tools of {row['name']}", "type": "multi-select",
+                           "options": names, "help": kept, "when": f"form.{mode_id} == chosen"})
+    return {"fields": fields}
+
+
+def src_tools_fields(args):
+    name = connection_of(args[0])
+    tools = ask("GET", f"/connections/{seg(name)}/tools")["tools"]
+    on = [tool["name"] for tool in tools if tool["enabled"]]
+    off = [tool["name"] for tool in tools if not tool["enabled"]]
+    fields = []
+    if on:
+        fields.append({"id": "disable", "title": f"Turn off ({len(on)} are on)", "type": "multi-select", "options": on,
+                       "help": "A tool turned off is hidden from every group."})
+    if off:
+        fields.append({"id": "enable", "title": f"Turn on ({len(off)} are off)", "type": "multi-select", "options": off})
+    return {"fields": fields}
+
+
+def by_field(err):
+    """A refusal about what was typed is drawn under its field. One about
+    the service itself is not: it goes on, to be said as it is."""
+    if err.kind in ("no_admin_token", "service_down", "engine_down"):
+        raise err
+
+
+def src_connections(args):
+    """The connections there are to put in a group."""
+    return [{"id": row["name"], "name": row["name"], "detail": f"{row['title']} · {row['tools']['total']} tools"}
+            for row in ask("GET", "/connections")["connections"]]
+
+
+def src_group_members(args):
+    group = ask("GET", "/groups/" + seg(args[0]))
+    words = {"all": "all tools", "read-only": "read-only tools", "specific": "chosen tools"}
+    return [{"id": c["name"], "name": c["name"], "detail": f"{c['tools']} tools · {words.get(c['mode'], c['mode'])}"}
+            for c in group["connections"]]
+
+
+def src_group_keys(args):
+    return [{"id": key["id"], "label": key["label"] or "key",
+             "detail": f"starts with cmd_{key['prefix']} · made {key['created_at'][:10]}"}
+            for key in ask("GET", f"/groups/{seg(args[0])}/keys")["keys"]]
+
+
+def src_member_fields(args):
+    """The tools of one connection, with the ones a group holds checked."""
+    group = ask("GET", "/groups/" + seg(args[0]))
+    held = next((c["tool_names"] for c in group["connections"] if c["name"] == args[1]), [])
+    names = [tool["name"] for tool in ask("GET", f"/connections/{seg(args[1])}/tools")["tools"]]
+    return {"fields": [{"id": "tools", "title": f"Tools of {args[1]}", "type": "multi-select", "options": names,
+                        "default": [name for name in names if name in held]}]}
+
+
+def src_tools_list(args):
+    name = connection_of(args[0])
+    tools = ask("GET", f"/connections/{seg(name)}/tools")["tools"]
+    names = [tool["name"] for tool in tools]
+    return {"fields": [{"id": "on", "title": "Tools that are on", "type": "multi-select", "options": names,
+                        "default": [tool["name"] for tool in tools if tool["enabled"]],
+                        "help": "A tool turned off is hidden from every group."}] if names else []}
+
+
+def act_member_set(args):
+    values, _ = said()
+    mode = text_of(values, "mode") or "all"
+    path = f"/groups/{seg(args[0])}/connections/{seg(args[1])}"
+    try:
+        if mode == "out":
+            ask("DELETE", path)
+            return fine(f"{args[1]} is out of {args[0]}.")
+        chosen = values.get("tools") if mode == "chosen" else mode
+        if mode == "chosen" and not (isinstance(chosen, list) and chosen):
+            return {"ok": False, "errors": {"tools": "Choose at least one tool."}}
+        ask("PUT", path, {"tools": chosen})
+    except Refused as err:
+        by_field(err)
+        return {"ok": False, "errors": {"mode": err.message}}
+    return fine(f"{args[1]} is in {args[0]}.")
+
+
+def act_group_all(args):
+    if args[1] not in ("on", "off"):
+        return {"ok": False, "message": "group-all takes on or off"}
+    ask("PATCH", "/groups/" + seg(args[0]), {"all": args[1] == "on"})
+    if args[1] == "on":
+        return fine(f"{args[0]} holds every connection, now and later.")
+    return fine(f"{args[0]} keeps what it holds and takes no new connection by itself.")
+
+
+def act_tools_save(args):
+    values, _ = said()
+    name = connection_of(args[0])
+    wanted = values.get("on")
+    if not isinstance(wanted, list):
+        return fine("Nothing was changed.")
+    tools = ask("GET", f"/connections/{seg(name)}/tools")["tools"]
+    body = {"enable": [t["name"] for t in tools if t["name"] in wanted and not t["enabled"]],
+            "disable": [t["name"] for t in tools if t["name"] not in wanted and t["enabled"]]}
+    body = {key: names for key, names in body.items() if names}
+    if not body:
+        return fine("Nothing was changed.")
+    ask("PATCH", f"/connections/{seg(name)}/tools", body)
+    return fine("Saved.")
+
+
+def fine(message="", **more):
+    answer = {"ok": True}
+    if message:
+        answer["message"] = message
+    answer.update(more)
+    return answer
+
+
+def act_connect(args):
+    values, _ = said()
+    name = connection_of(args[0], make=True)
+    given = {key: value.strip() for key, value in values.items() if isinstance(value, str) and value.strip()}
+    if given:
+        ask("PUT", "/setup/" + seg(name), {"values": given})
+    row = ask("GET", "/connections/" + seg(name))
+    if row["status"] == "needs_configuration":
+        view = ask("GET", "/setup/" + seg(name))
+        missing = {f["name"]: "This is needed." for f in view["fields"] if f["required"] and not f["set"]}
+        return {"ok": False, "message": f"{row['title']} still needs configuration.", "errors": missing}
+    if row["auth"] in ("mcp_oauth", "oauth2"):
+        started = ask("POST", f"/connections/{seg(name)}/connect")
+        if started.get("url"):
+            return fine("Finish signing in in your browser. This closes by itself when you are sent back.", url=started["url"])
+    if row["status"] == "error":
+        result = ask("POST", f"/connections/{seg(name)}/test")
+        if not result["ok"]:
+            return {"ok": False, "message": f"{row['title']} does not answer: {result['message']}"}
+    return fine(f"{row['title']} is connected.")
+
+
+def act_setup_set(args):
+    values, _ = said()
+    name = connection_of(args[0])
+    given = {key: value.strip() for key, value in values.items() if isinstance(value, str) and value.strip()}
+    if not given:
+        return {"ok": False, "message": "Nothing was typed."}
+    view = ask("PUT", "/setup/" + seg(name), {"values": given})
+    return fine("Saved." if view["complete"] else "Saved. Some fields are still missing.")
+
+
+def act_add_custom(args):
+    values, _ = said()
+    kind = text_of(values, "kind") or "mcp"
+    body = {"name": text_of(values, "name"), "kind": kind}
+    errors = {}
+    if kind == "mcp":
+        body["url"] = text_of(values, "url")
+        if values.get("oauth") is True:
+            body["auth"] = "oauth"
+        if not body["url"]:
+            errors["url"] = "The address of the MCP server."
+    elif kind == "openapi":
+        body["spec_url"] = text_of(values, "spec_url")
+        if text_of(values, "base_url"):
+            body["base_url"] = text_of(values, "base_url")
+        if not body["spec_url"]:
+            errors["spec_url"] = "The address of the OpenAPI document."
+    else:
+        body["base_url"] = text_of(values, "base_url")
+        body["endpoints"] = []
+        for line in text_of(values, "endpoints").splitlines():
+            found = re.match(r"^\s*([\w.-]+)\s*=\s*([A-Za-z]+)\s+(/\S*)\s*$", line)
+            if line.strip() and not found:
+                errors["endpoints"] = f"Write each as name=METHOD /path. This line does not read: {line.strip()}"
+            elif found:
+                body["endpoints"].append({"name": found.group(1), "method": found.group(2).upper(), "path": found.group(3)})
+        if not body["base_url"]:
+            errors["base_url"] = "The address the API answers on."
+        if not body["endpoints"] and "endpoints" not in errors:
+            errors["endpoints"] = "At least one call, as name=METHOD /path."
+    header, value = text_of(values, "header_name"), text_of(values, "header_value")
+    if header and value:
+        body["headers"] = {header: value}
+    elif header or value:
+        errors["header_value" if header else "header_name"] = "A header has a name and a value."
+    if errors:
+        return {"ok": False, "errors": errors}
+    try:
+        row = ask("POST", "/connections", body)
+    except Refused as err:
+        by_field(err)
+        where = "name" if "name" in err.message or err.kind == "conflict" else "url" if kind == "mcp" else "spec_url" if kind == "openapi" else "base_url"
+        return {"ok": False, "errors": {where: err.message}}
+    if row["status"] == "needs_auth":
+        return fine(f"{row['name']} was added. Press Sign in on its row.")
+    return fine(f"{row['name']} is connected, with {row['tools']['total']} tools.")
+
+
+def act_test(args):
+    name = connection_of(args[0])
+    result = ask("POST", f"/connections/{seg(name)}/test")
+    if not result["ok"]:
+        return {"ok": False, "message": f"{name} does not answer: {result['message']}"}
+    return fine(f"{name} answers: {result['message'] or 'ok'}")
+
+
+def act_refresh(args):
+    name = connection_of(args[0])
+    result = ask("POST", f"/connections/{seg(name)}/refresh")
+    return fine(f"{name} has {result['total']} tools: {result['created']} new, {result['removed']} gone.")
+
+
+def act_rename(args):
+    values, _ = said()
+    name = connection_of(args[0])
+    try:
+        ask("PATCH", "/connections/" + seg(name), {"name": text_of(values, "name")})
+    except Refused as err:
+        by_field(err)
+        return {"ok": False, "errors": {"name": err.message}}
+    return fine("Renamed.")
+
+
+def act_remove(args):
+    name = connection_of(args[0])
+    ask("DELETE", "/connections/" + seg(name))
+    return fine(f"{name} was removed.")
+
+
+def act_tools_set(args):
+    values, _ = said()
+    name = connection_of(args[0])
+    body = {key: values[key] for key in ("enable", "disable") if isinstance(values.get(key), list) and values[key]}
+    if not body:
+        return fine("Nothing was changed.")
+    ask("PATCH", f"/connections/{seg(name)}/tools", body)
+    return fine("Saved.")
+
+
+def act_group_new(args):
+    values, _ = said()
+    body = {"name": text_of(values, "name"), "description": text_of(values, "description"),
+            "all": text_of(values, "holds") != "chosen"}
+    try:
+        group = ask("POST", "/groups", body)
+    except Refused as err:
+        by_field(err)
+        return {"ok": False, "errors": {"name": err.message}}
+    if group["all"]:
+        return fine(f"{group['name']} holds every connection. Use Connect an agent to give it a key.")
+    return fine(f"{group['name']} is empty. Use Add or change a connection to fill it.")
+
+
+def act_group_set(args):
+    values, _ = said()
+    group = ask("GET", "/groups/" + seg(args[0]))
+    everything = values.get("everything") is True
+    if everything != group["all"]:
+        ask("PATCH", "/groups/" + seg(args[0]), {"all": everything})
+    if everything:
+        return fine(f"{args[0]} holds every connection.")
+    inside = {c["name"]: c for c in ask("GET", "/groups/" + seg(args[0]))["connections"]}
+    for row in ask("GET", "/connections")["connections"]:
+        mode = values.get(field_id("mode_", row["name"]))
+        chosen = values.get(field_id("tools_", row["name"]))
+        path = f"/groups/{seg(args[0])}/connections/{seg(row['name'])}"
+        mine = inside.get(row["name"])
+        if mode == "out" and mine:
+            ask("DELETE", path)
+        elif mode in ("all", "read-only") and (not mine or mine["mode"] != mode):
+            try:
+                ask("PUT", path, {"tools": mode})
+            except Refused as err:
+                by_field(err)
+                return {"ok": False, "errors": {field_id("mode_", row["name"]): err.message}}
+        elif mode == "chosen" and isinstance(chosen, list) and chosen:
+            ask("PUT", path, {"tools": chosen})
+        elif mode == "chosen" and not mine:
+            return {"ok": False, "errors": {field_id("tools_", row["name"]): "Choose at least one tool."}}
+    return fine("Saved.")
+
+
+def act_group_delete(args):
+    ask("DELETE", "/groups/" + seg(args[0]))
+    return fine(f"{args[0]} was deleted, with its keys.")
+
+
+def config_fields(config):
+    return [{"title": "MCP address", "value": config["url"], "copy": True},
+            {"title": "Claude Code", "value": config["claude_code"], "copy": True},
+            {"title": "Codex", "value": config["codex"], "copy": True},
+            {"title": "Any MCP client", "value": config["json"], "copy": True}]
+
+
+def key_result(made):
+    fields = [{"title": "Key", "value": made["key"], "copy": True, "secret": True}] + config_fields(made["mcp_config"])
+    return fine(result={"title": f"Key “{made['label']}” of {made['group']}",
+                        "note": "The key is shown only now. The configuration below already holds it.", "fields": fields})
+
+
+def act_agent(args):
+    """Connect an agent: with a label it makes a key and shows the
+    configuration that holds it; without one it shows where a key goes."""
+    values, _ = said()
+    label = text_of(values, "label")
+    if not label:
+        config = ask("GET", f"/groups/{seg(args[0])}/mcp-config")
+        return fine(result={"title": f"Connect an agent to {args[0]}",
+                            "note": "Put a key of this group where it says <KEY>.", "fields": config_fields(config)})
+    try:
+        return key_result(ask("POST", f"/groups/{seg(args[0])}/keys", {"label": label}))
+    except Refused as err:
+        by_field(err)
+        return {"ok": False, "errors": {"label": err.message}}
+
+
+def act_key_rotate(args):
+    group, _, key = args[0].partition("/")
+    return key_result(ask("POST", f"/groups/{seg(group)}/keys/{seg(key)}/rotate"))
+
+
+def act_key_revoke(args):
+    group, _, key = args[0].partition("/")
+    ask("DELETE", f"/groups/{seg(group)}/keys/{seg(key)}")
+    return fine("The key was revoked.")
+
+
+SOURCES = {"connectors": (src_connectors, 0), "state": (src_state, 1), "setup": (src_setup, 0),
+           "setup-fields": (src_setup_fields, 1), "setup-steps": (src_setup_steps, 1), "groups": (src_groups, 0),
+           "keys": (src_keys, 0), "group-fields": (src_group_fields, 1), "tools-fields": (src_tools_fields, 1),
+           "connections": (src_connections, 0), "group-members": (src_group_members, 1), "group-keys": (src_group_keys, 1),
+           "member-fields": (src_member_fields, 2), "tools-list": (src_tools_list, 1)}
+ACTIONS = {"connect": (act_connect, 1), "setup-set": (act_setup_set, 1), "add-custom": (act_add_custom, 0),
+           "test": (act_test, 1), "refresh": (act_refresh, 1), "rename": (act_rename, 1), "remove": (act_remove, 1),
+           "tools-set": (act_tools_set, 1), "group-new": (act_group_new, 0), "group-set": (act_group_set, 1),
+           "group-delete": (act_group_delete, 1), "agent": (act_agent, 1), "key-rotate": (act_key_rotate, 1),
+           "key-revoke": (act_key_revoke, 1), "member-set": (act_member_set, 2), "group-all": (act_group_all, 2),
+           "tools-save": (act_tools_save, 1)}
+
+
+def screen(name, args):
+    """A source that fails says why on its error output and ends in an
+    error. An action that fails still answers, with ok false."""
+    run, wanted = SOURCES.get(name) or ACTIONS[name]
+    if len(args) != wanted:
+        print(f"connectors: {name} takes {wanted} argument(s)", file=sys.stderr)
+        return 2
+    try:
+        print(json.dumps(run(args)))
+    except Refused as err:
+        if name in SOURCES:
+            print(f"connectors: {err.message}", file=sys.stderr)
+            return 1
+        print(json.dumps({"ok": False, "message": err.message}))
+    return 0
+
+
+def main(argv):
+    if len(argv) >= 2 and argv[1] == "api":
+        return api(argv[2:])
+    if len(argv) == 2 and argv[1] == "status":
+        return status()
+    if len(argv) >= 2 and (argv[1] in SOURCES or argv[1] in ACTIONS):
+        return screen(argv[1], argv[2:])
+    print(__doc__.strip(), file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

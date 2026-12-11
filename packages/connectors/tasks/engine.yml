@@ -1,0 +1,135 @@
+---
+# The marker names the patch too, so a package release with another patch
+# builds again instead of running what an older one built.
+- name: Read the patch this build carries
+  ansible.builtin.set_fact:
+    devmachine_connectors_built: >-
+      {{ devmachine_connectors_engine }}/.built-{{
+         lookup('ansible.builtin.file', 'patches/' ~ devmachine_connectors_patch) | hash('sha256') | truncate(12, true, '') }}
+
+- name: Look for a finished build
+  ansible.builtin.stat:
+    path: "{{ devmachine_connectors_built }}"
+  register: devmachine_connectors_build
+
+# comind-mcp's image is not public, so the engine is built here from a pinned
+# commit. Every step runs as the service's own account, never as root.
+- name: Build the engine from its pinned commit
+  when:
+    - not devmachine_connectors_build.stat.exists
+    - not ansible_check_mode
+  become: true
+  become_user: "{{ devmachine_connectors_user }}"
+  environment:
+    HOME: "{{ devmachine_connectors_state }}"
+    PATH: "{{ devmachine_connectors_build_path }}"
+    COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+    CI: "true"
+  block:
+    - name: Clear a build that did not finish
+      ansible.builtin.file:
+        path: "{{ devmachine_connectors_engine }}"
+        state: absent
+
+    - name: Fetch the source
+      ansible.builtin.command:
+        argv: [git, clone, --quiet, "{{ devmachine_connectors_engine_repo }}", "{{ devmachine_connectors_engine }}"]
+        creates: "{{ devmachine_connectors_engine }}/.git"
+
+    - name: Check out the pinned commit
+      ansible.builtin.command:
+        argv: [git, -c, advice.detachedHead=false, checkout, --quiet, "{{ devmachine_connectors_engine_commit }}"]
+        chdir: "{{ devmachine_connectors_engine }}"
+      changed_when: true
+
+    - name: Put the patch beside the source
+      ansible.builtin.copy:
+        src: "patches/{{ devmachine_connectors_patch }}"
+        dest: "{{ devmachine_connectors_state }}/{{ devmachine_connectors_patch }}"
+        mode: "0644"
+
+    # The engine builds its sign-in redirect from the address it listens on,
+    # which no provider accepts. The patch makes it use PUBLIC_BASE_URL. A
+    # commit the patch no longer fits stops here, loudly, rather than running
+    # an engine whose sign-ins cannot work.
+    - name: Apply the sign-in redirect patch
+      ansible.builtin.command:
+        argv: [git, apply, --verbose, "{{ devmachine_connectors_state }}/{{ devmachine_connectors_patch }}"]
+        chdir: "{{ devmachine_connectors_engine }}"
+      changed_when: true
+
+    - name: Install its dependencies as its lockfile names them
+      ansible.builtin.command:
+        argv: [corepack, pnpm, install, --frozen-lockfile, --filter, "comind-server..."]
+        chdir: "{{ devmachine_connectors_engine }}"
+      changed_when: true
+
+    - name: Compile it
+      ansible.builtin.command:
+        argv: [corepack, pnpm, --filter, comind-server, build]
+        chdir: "{{ devmachine_connectors_engine }}"
+        creates: "{{ devmachine_connectors_engine }}/server/dist/index.js"
+
+    - name: Mark the build finished
+      ansible.builtin.copy:
+        dest: "{{ devmachine_connectors_built }}"
+        content: "{{ devmachine_connectors_engine_commit }}\n"
+        mode: "0644"
+      register: devmachine_connectors_rebuilt
+
+# Made once and never replaced: VAULT_KEY is what the stored accounts are
+# encrypted with, so a new one would lose every connection.
+- name: Look for the engine's own secrets
+  ansible.builtin.stat:
+    path: "{{ devmachine_connectors_etc }}/engine.env"
+  register: devmachine_connectors_engine_env
+
+- name: Make the engine's own secrets
+  when:
+    - not devmachine_connectors_engine_env.stat.exists
+    - not ansible_check_mode
+  block:
+    - name: Draw them
+      ansible.builtin.command:
+        argv:
+          - "{{ devmachine_connectors_python }}"
+          - -c
+          - |
+            import base64, secrets
+            print("VAULT_KEY=" + base64.b64encode(secrets.token_bytes(32)).decode())
+            print("JWT_SECRET=" + secrets.token_hex(48))
+      register: devmachine_connectors_drawn
+      changed_when: false
+      no_log: true
+
+    - name: Keep them where only root reads
+      ansible.builtin.copy:
+        dest: "{{ devmachine_connectors_etc }}/engine.env"
+        content: "{{ devmachine_connectors_drawn.stdout }}\n"
+        owner: root
+        group: "{{ devmachine_connectors_root_group }}"
+        mode: "0600"
+        force: false
+      no_log: true
+
+- name: Install the engine's unit
+  ansible.builtin.template:
+    src: devmachine-connectors-engine.service.j2
+    dest: /etc/systemd/system/devmachine-connectors-engine.service
+    owner: root
+    group: root
+    mode: "0644"
+  register: devmachine_connectors_engine_unit
+  when: ansible_facts['system'] == 'Linux'
+
+- name: Start the engine
+  ansible.builtin.systemd:
+    name: devmachine-connectors-engine
+    daemon_reload: true
+    enabled: true
+    state: >-
+      {{ (devmachine_connectors_engine_unit is changed or devmachine_connectors_rebuilt is changed)
+         | ternary('restarted', 'started') }}
+  when:
+    - not ansible_check_mode
+    - ansible_facts['system'] == 'Linux'

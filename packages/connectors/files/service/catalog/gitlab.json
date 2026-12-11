@@ -1,0 +1,17 @@
+{
+  "id": "gitlab",
+  "name": "GitLab",
+  "category": "Development",
+  "summary": "Issues, merge requests and pipelines on GitLab.com.",
+  "icon": {
+    "text": "Gi",
+    "color": "#FC6D26"
+  },
+  "kind": "mcp",
+  "url": "https://gitlab.com/api/v4/mcp",
+  "transport": "http",
+  "auth": {
+    "type": "mcp_oauth"
+  },
+  "docs": "https://docs.gitlab.com/user/model_context_protocol/mcp_server/"
+}

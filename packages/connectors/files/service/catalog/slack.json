@@ -1,0 +1,52 @@
+{
+  "id": "slack",
+  "name": "Slack",
+  "category": "Communication",
+  "summary": "Search, read and send messages in a Slack workspace.",
+  "icon": {
+    "text": "Sl",
+    "color": "#4A154B"
+  },
+  "kind": "mcp",
+  "url": "https://mcp.slack.com/mcp",
+  "transport": "http",
+  "auth": {
+    "type": "oauth2",
+    "authorize_url": "https://slack.com/oauth/v2_user/authorize",
+    "token_url": "https://slack.com/api/oauth.v2.user.access",
+    "scopes": [
+      "search:read.public",
+      "search:read.private",
+      "search:read.mpim",
+      "search:read.im",
+      "search:read.files",
+      "search:read.users",
+      "channels:history",
+      "groups:history",
+      "mpim:history",
+      "im:history",
+      "chat:write",
+      "users:read"
+    ]
+  },
+  "setup": [
+    {
+      "name": "client_id",
+      "label": "Client ID",
+      "secret": false
+    },
+    {
+      "name": "client_secret",
+      "label": "Client secret",
+      "secret": true
+    }
+  ],
+  "instructions": [
+    "Slack's MCP server only answers a Slack app of your own, so make one first.",
+    "Open https://api.slack.com/apps and create an app in your workspace. It must be an internal app or a Marketplace app.",
+    "Under OAuth & Permissions, add this redirect URL: {redirect_url}",
+    "Add the user token scopes your agents need, such as search:read.public, channels:history, chat:write and users:read.",
+    "Copy the Client ID and Client Secret from Basic Information and store them as this connection's client_id and client_secret."
+  ],
+  "docs": "https://docs.slack.dev/ai/slack-mcp-server/"
+}
