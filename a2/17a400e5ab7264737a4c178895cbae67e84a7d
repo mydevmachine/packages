@@ -1,0 +1,14 @@
+packages/connectors/apps/connectors/app.yml
+  h_0e71f0b33c1b87 6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a217a400e5ab7264737a4c178895cbae67e84a7d",
+  "prompts": {},
+  "humans": {
+    "h_0e71f0b33c1b87": {
+      "author": "Djalma Araujo <djalma@nossomos.cc>"
+    }
+  }
+}
