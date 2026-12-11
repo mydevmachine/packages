@@ -4,7 +4,7 @@
     src: service/
     dest: "{{ devmachine_connectors_root }}/service/"
     owner: root
-    group: root
+    group: "{{ devmachine_connectors_root_group }}"
     mode: "u=rwX,go=rX"
   register: devmachine_connectors_code
 
@@ -14,7 +14,7 @@
     dest: "{{ devmachine_connectors_etc }}/connectors.json"
     content: "{{ devmachine_connectors_settings | to_nice_json }}\n"
     owner: root
-    group: root
+    group: "{{ devmachine_connectors_root_group }}"
     mode: "0644"
   vars:
     devmachine_connectors_settings:
@@ -37,6 +37,7 @@
   loop_control:
     loop_var: devmachine_connectors_item
   register: devmachine_connectors_units
+  when: ansible_facts['system'] == 'Linux'
 
 - name: Start the Connectors API
   ansible.builtin.systemd:
@@ -46,7 +47,9 @@
     state: >-
       {{ (devmachine_connectors_units is changed or devmachine_connectors_code is changed)
          | ternary('restarted', 'started') }}
-  when: not ansible_check_mode
+  when:
+    - not ansible_check_mode
+    - ansible_facts['system'] == 'Linux'
 
 # `credentials push` writes the admin token after the service started. This
 # is what makes the service read it, with no second sync.
@@ -55,4 +58,6 @@
     name: devmachine-connectors-token.path
     enabled: true
     state: started
-  when: not ansible_check_mode
+  when:
+    - not ansible_check_mode
+    - ansible_facts['system'] == 'Linux'

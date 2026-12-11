@@ -1,6 +1,7 @@
 ---
 - name: Read what tailscale serves now
   ansible.builtin.command: tailscale serve status --json
+  environment: "{{ devmachine_connectors_tool_env }}"
   register: devmachine_connectors_served
   changed_when: false
   failed_when: false
@@ -9,6 +10,7 @@
 # The status names each proxy by where it sends the traffic, so the port's
 # own loopback address in it means this is already done.
 - name: Publish the port over HTTPS, inside the tailnet only
+  environment: "{{ devmachine_connectors_tool_env }}"
   ansible.builtin.command:
     argv:
       - tailscale

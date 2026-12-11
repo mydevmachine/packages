@@ -22,7 +22,7 @@
   become_user: "{{ devmachine_connectors_user }}"
   environment:
     HOME: "{{ devmachine_connectors_state }}"
-    PATH: "{{ devmachine_connectors_node }}/bin:/usr/local/bin:/usr/bin:/bin"
+    PATH: "{{ devmachine_connectors_build_path }}"
     COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
     CI: "true"
   block:
@@ -92,7 +92,7 @@
     - name: Draw them
       ansible.builtin.command:
         argv:
-          - python3
+          - "{{ devmachine_connectors_python }}"
           - -c
           - |
             import base64, secrets
@@ -107,7 +107,7 @@
         dest: "{{ devmachine_connectors_etc }}/engine.env"
         content: "{{ devmachine_connectors_drawn.stdout }}\n"
         owner: root
-        group: root
+        group: "{{ devmachine_connectors_root_group }}"
         mode: "0600"
         force: false
       no_log: true
@@ -120,6 +120,7 @@
     group: root
     mode: "0644"
   register: devmachine_connectors_engine_unit
+  when: ansible_facts['system'] == 'Linux'
 
 - name: Start the engine
   ansible.builtin.systemd:
@@ -129,4 +130,6 @@
     state: >-
       {{ (devmachine_connectors_engine_unit is changed or devmachine_connectors_rebuilt is changed)
          | ternary('restarted', 'started') }}
-  when: not ansible_check_mode
+  when:
+    - not ansible_check_mode
+    - ansible_facts['system'] == 'Linux'

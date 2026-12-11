@@ -1,4 +1,22 @@
 ---
+# A loop over first_found, not a plain include_vars: when no file matches, the
+# loop is empty and the task skips, on ansible-core 2.14 as on the latest.
+- name: Load the names for this system
+  ansible.builtin.include_vars: "{{ devmachine_vars_file }}"
+  loop: "{{ query('ansible.builtin.first_found', devmachine_vars_chain) }}"
+  loop_control:
+    loop_var: devmachine_vars_file
+  vars:
+    devmachine_vars_chain:
+      files:
+        - "{{ ansible_facts['distribution'] }}.yml"
+        - "{{ ansible_facts['pkg_mgr'] }}.yml"
+        - "{{ ansible_facts['os_family'] }}.yml"
+        - default.yml
+      paths:
+        - "{{ role_path }}/vars"
+      skip: true
+
 - name: Check the settings
   ansible.builtin.assert:
     quiet: true
@@ -29,12 +47,15 @@
          if devmachine_connectors_base_url | length > 0
          else 'https://' ~ (devmachine_connectors_tailnet_name | default('unknown.invalid')) ~ ':' ~ (devmachine_connectors_port | int) }}
 
+# macOS brings git and tar with its command line tools, which Ansible already
+# needed to get this far.
 - name: Install what the build needs
   ansible.builtin.package:
     name:
       - git
       - tar
     state: present
+  when: ansible_facts['system'] == 'Linux'
 
 - name: Make the account the service runs as
   ansible.builtin.user:
@@ -43,13 +64,26 @@
     shell: /usr/sbin/nologin
     home: "{{ devmachine_connectors_state }}"
     create_home: false
+  when: ansible_facts['system'] == 'Linux'
+
+# hidden keeps it off the Mac's login window: nobody ever logs in to it.
+- name: Make the account the service runs as, on macOS
+  ansible.builtin.user:
+    name: "{{ devmachine_connectors_user }}"
+    system: true
+    hidden: true
+    group: "{{ devmachine_connectors_group }}"
+    shell: /usr/bin/false
+    home: "{{ devmachine_connectors_state }}"
+    create_home: false
+  when: ansible_facts['system'] == 'Darwin'
 
 - name: Make its folders
   ansible.builtin.file:
     path: "{{ devmachine_connectors_item.path }}"
     state: directory
     owner: "{{ devmachine_connectors_item.owner }}"
-    group: "{{ devmachine_connectors_item.owner }}"
+    group: "{{ (devmachine_connectors_item.owner == 'root') | ternary(devmachine_connectors_root_group, devmachine_connectors_group) }}"
     mode: "{{ devmachine_connectors_item.mode }}"
   loop:
     - {path: "{{ devmachine_connectors_root }}", owner: root, mode: "0755"}
@@ -69,6 +103,10 @@
 
 - name: Install the Connectors API
   ansible.builtin.import_tasks: service.yml
+
+- name: Keep both running through launchd
+  ansible.builtin.import_tasks: Darwin.yml
+  when: ansible_facts['system'] == 'Darwin'
 
 - name: Publish it inside the tailnet
   ansible.builtin.import_tasks: publish.yml

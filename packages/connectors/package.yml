@@ -1,7 +1,7 @@
 format: 1
 name: connectors
 scope: machine
-platforms: [linux]
+platforms: [linux, macos]
 category: Agents
 summary: >-
   One place for the accounts your agents use. It holds your integrations (MCP

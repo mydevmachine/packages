@@ -76,6 +76,31 @@ class Entrypoint(unittest.TestCase):
         self.assertEqual(Service.seen, [])
         self.assertEqual(self.run_it("shell").returncode, 2)
 
+    def test_an_admin_login_that_is_not_root_reads_the_token_through_sudo(self):
+        hidden = os.path.join(self.folder.name, "root-only-env")
+        os.rename(self.token_file, hidden)
+        tools = os.path.join(self.folder.name, "bin")
+        os.mkdir(tools)
+        sudo = os.path.join(tools, "sudo")
+        with open(sudo, "w", encoding="utf-8") as handle:
+            handle.write('#!/bin/sh\n[ "$1" = -n ] && [ "$2" = cat ] && [ "$3" = "%s" ] && exec cat "%s"\nexit 1\n'
+                         % (self.token_file, hidden))
+        os.chmod(sudo, 0o755)
+        result = self.run_it("api", "GET", "/api/v1/groups", env={"PATH": tools + os.pathsep + os.environ["PATH"]})
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertEqual(Service.seen[0][2], "Bearer it's-a-token")
+
+    def test_a_sudo_that_asks_for_a_password_is_no_token_not_a_hang(self):
+        os.remove(self.token_file)
+        tools = os.path.join(self.folder.name, "bin")
+        os.mkdir(tools)
+        sudo = os.path.join(tools, "sudo")
+        with open(sudo, "w", encoding="utf-8") as handle:
+            handle.write("#!/bin/sh\necho 'sudo: a password is required' >&2\nexit 1\n")
+        os.chmod(sudo, 0o755)
+        result = self.run_it("api", "GET", "/api/v1/groups", env={"PATH": tools + os.pathsep + os.environ["PATH"]})
+        self.assertEqual((result.returncode, json.loads(result.stdout)["error"]["kind"]), (1, "no_admin_token"))
+
     def test_no_token_says_how_to_deliver_one(self):
         result = self.run_it("api", "GET", "/api/v1/status", env={"CONNECTORS_TOKEN_FILE": "/nonexistent/env", "PATH": "/nonexistent"})
         self.assertEqual(result.returncode, 1)

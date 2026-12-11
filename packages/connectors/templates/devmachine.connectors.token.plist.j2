@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>{{ devmachine_connectors_label | e }}.token</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/launchctl</string>
+    <string>kickstart</string>
+    <string>-k</string>
+    <string>system/{{ devmachine_connectors_label | e }}</string>
+  </array>
+  <key>WatchPaths</key>
+  <array>
+    <string>{{ devmachine_connectors_token_file | dirname | e }}</string>
+    <string>{{ devmachine_connectors_token_file | e }}</string>
+  </array>
+  <key>RunAtLoad</key>
+  <false/>
+</dict>
+</plist>

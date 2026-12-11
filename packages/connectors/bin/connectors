@@ -74,9 +74,9 @@ def call(method, path, body=None, token="", timeout=180):
         with err:
             return err.code, err.read().decode()
     except (OSError, ValueError) as err:
+        log = "/var/log/devmachine-connectors.log" if sys.platform == "darwin" else "`journalctl -u devmachine-connectors`"
         return 0, json.dumps({"error": {"kind": "service_down", "message": (
-            f"the Connectors service does not answer on {listen} ({err}): sync the machine, "
-            "or read `journalctl -u devmachine-connectors`")}})
+            f"the Connectors service does not answer on {listen} ({err}): sync the machine, or read {log}")}})
 
 
 def fail(kind, message):
@@ -97,7 +97,8 @@ def api(args):
 
 
 def tailnet():
-    path = os.pathsep.join([os.environ.get("PATH", "/usr/bin:/bin"), "/usr/local/bin", "/usr/sbin"])
+    path = os.pathsep.join([os.environ.get("PATH", "/usr/bin:/bin"), "/usr/local/bin", "/usr/sbin",
+                            "/opt/homebrew/bin", "/opt/local/bin"])
     try:
         result = subprocess.run(["tailscale", "status", "--json"], env=dict(os.environ, PATH=path),
                                 capture_output=True, text=True, check=False, timeout=10)
