@@ -27,9 +27,27 @@ devmachine connectors groups add work linear
 devmachine connectors keys create work --label laptop
 ```
 
+For one MCP address with everything, make the group with `--all` instead:
+
+```
+devmachine connectors groups create everything --all
+devmachine connectors keys create everything --label laptop
+```
+
+It holds every connection, with every tool that is turned on, and takes each
+new connection by itself. `groups add` and `groups remove` are refused on it;
+`groups edit everything --no-all` turns it back into a group you fill. No
+such group is made at install: an address that opens every account you will
+ever connect is something you ask for.
+
 `keys create` prints the key once, with the command that adds the group to
 Claude Code. `devmachine connectors mcp-config work` prints the same for Codex
 and for any client that reads an `mcpServers` JSON.
+
+`devmachine connectors browse` lists every connector in one place: what you
+added, then what the catalog still offers, each with its state and the one
+thing to do next. It is the `GET /api/v1/browse` route, the one read a screen
+needs to draw the list.
 
 ## It needs Tailscale
 

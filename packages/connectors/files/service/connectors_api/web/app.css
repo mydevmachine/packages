@@ -142,3 +142,6 @@ body.callback { display: flex; align-items: center; justify-content: center; }
 .callback-card { text-align: center; padding: 32px; }
 .callback-card .dot { width: 14px; height: 14px; margin-bottom: 14px; }
 .callback-card p { margin-top: 8px; color: var(--muted); }
+.chip.all { border-color: var(--accent); color: var(--ink); font-weight: 600; }
+.empty.stack { align-items: center; }
+.row.choice { justify-content: center; }

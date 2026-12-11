@@ -38,6 +38,7 @@ def routes(app):
 
     return [
         ("GET", "/status", lambda r: app.status()),
+        ("GET", "/browse", lambda r: {"rows": app.browse(r.arg("filter"), r.arg("q"))}),
         ("GET", "/catalog", lambda r: {"entries": app.catalog_list(r.arg("q"), r.arg("category"))}),
         ("GET", "/catalog/([^/]+)", lambda r, i: app.catalog_get(i)),
         ("GET", "/connections", lambda r: {"connections": app.connections(r.arg("origin"), r.arg("status"), r.arg("q"))}),

@@ -188,7 +188,7 @@ class Groups(unittest.TestCase):
     def test_a_group_has_its_own_address(self):
         group = self.app.group("work")
         self.assertEqual(group["url"], BASE + "/g/work/mcp")
-        self.assertEqual((group["keys"], group["connections"]), ([], []))
+        self.assertEqual((group["keys"], group["connections"], group["all"]), ([], [], False))
 
     def test_all_read_only_or_named_tools(self):
         self.assertEqual(self.app.set_group_connection("work", "petstore", "all")["connections"][0]["tools"], 2)
@@ -260,6 +260,137 @@ class Groups(unittest.TestCase):
         self.assertEqual(self.app.edit_group("work", {"description": "new"})["description"], "new")
         self.app.delete_group("work")
         self.assertEqual(self.app.groups(), [])
+
+
+class Browse(unittest.TestCase):
+    def setUp(self):
+        self.app, self.engine = make()
+        petstore(self.app)
+        self.app.add_connection({"catalog": "tracker"})
+        self.app.add_connection({"catalog": "tracker", "name": "tracker-personal"})
+        self.app.add_connection({"catalog": "billing"})
+
+    def rows(self, *args):
+        return [(r["key"], r["state"], r["action"], r["origin"]) for r in self.app.browse(*args)]
+
+    def test_one_list_holds_what_is_added_then_what_the_catalog_offers(self):
+        self.assertEqual(self.rows(), [
+            ("connection:billing", "needs_setup", "configure", "catalog"),
+            ("connection:petstore", "connected", "none", "custom"),
+            ("connection:tracker", "needs_auth", "sign_in", "catalog"),
+            ("connection:tracker-personal", "needs_auth", "sign_in", "catalog"),
+            ("catalog:chat", "available", "add", "catalog"),
+        ])
+
+    def test_a_row_carries_what_a_screen_draws_and_what_it_does_next(self):
+        rows = {row["key"]: row for row in self.app.browse()}
+        chat = rows["catalog:chat"]
+        self.assertEqual((chat["title"], chat["category"], chat["installed"], chat["needs_setup"], chat["connection"]),
+                         ("Chat", "Communication", False, True, None))
+        pets = rows["connection:petstore"]
+        self.assertEqual((pets["connection"], pets["installed"], pets["tools"], pets["catalog"]),
+                         ("petstore", True, {"total": 2, "enabled": 2}, None))
+
+    def test_filters_and_words(self):
+        self.assertEqual([r[0] for r in self.rows("installed")],
+                         ["connection:billing", "connection:petstore", "connection:tracker", "connection:tracker-personal"])
+        self.assertEqual([r[0] for r in self.rows("custom")], ["connection:petstore"])
+        self.assertEqual(len(self.rows("catalog")), 4)
+        self.assertEqual([r[0] for r in self.rows("", "communication")], ["catalog:chat"])
+        with self.assertRaises(ApiError):
+            self.app.browse("mine")
+
+    def test_an_error_names_the_way_to_fix_it(self):
+        for name in ("petstore", "billing"):
+            self.engine.sources[self.app.connection(name)["id"]]["status"] = "error"
+        self.app.setup_set("billing", {"token": "x"})
+        self.engine.sources[self.app.connection("billing")["id"]]["status"] = "error"
+        row = self.app.add_connection({"catalog": "chat"})
+        self.app.setup_set("chat", {"client_id": "A1"})
+        self.app.oauth_callback({"code": "c", "state": row["id"]})
+        self.engine.sources[row["id"]]["status"] = "error"
+        found = {r[0]: r[1:3] for r in self.rows()}
+        self.assertEqual(found["connection:petstore"], ("error", "test"))
+        self.assertEqual(found["connection:billing"], ("error", "configure"))
+        self.assertEqual(found["connection:chat"], ("error", "sign_in"))
+
+
+class Everything(unittest.TestCase):
+    def setUp(self):
+        self.app, self.engine = make()
+        petstore(self.app)
+        self.group = self.app.create_group({"name": "everything", "all": True})
+
+    def names(self):
+        return {c["name"]: c["tools"] for c in self.app.group("everything")["connections"]}
+
+    def test_it_starts_with_every_connection_and_says_so(self):
+        self.assertEqual((self.group["all"], self.group["url"]), (True, BASE + "/g/everything/mcp"))
+        self.assertEqual(self.names(), {"petstore": 2})
+        self.assertEqual(self.group["connections"][0]["mode"], "all")
+        self.assertEqual([(g["name"], g["all"]) for g in self.app.groups()], [("everything", True)])
+        self.assertEqual(self.app.status()["all_groups"], ["everything"])
+
+    def test_a_new_connection_joins_by_itself_and_a_removed_one_leaves(self):
+        self.app.add_connection({"name": "notes", "url": "https://notes.example.com/mcp"})
+        self.assertEqual(self.names(), {"notes": 1, "petstore": 2})
+        self.app.remove_connection("petstore")
+        self.assertEqual(self.names(), {"notes": 1})
+
+    def test_a_connection_joins_once_it_is_signed_in(self):
+        row = self.app.add_connection({"catalog": "tracker"})
+        self.assertEqual(self.names(), {"petstore": 2})
+        self.app.oauth_callback({"code": "abc", "state": row["id"]})
+        self.assertEqual(self.names(), {"petstore": 2, "tracker": 2})
+
+    def test_a_refresh_and_a_tool_turned_off_or_on_keep_it_in_step(self):
+        self.engine.upstream["petstore"].append(("getCustomer", True))
+        self.app.refresh("petstore")
+        self.assertEqual(self.names(), {"petstore": 3})
+        self.app.set_tools("petstore", disable=["createCustomer"])
+        self.assertEqual(self.app.group("everything")["connections"][0]["tool_names"], ["getCustomer", "listCustomers"])
+        self.app.set_tools("petstore", enable=["*"])
+        self.assertEqual(self.names(), {"petstore": 3})
+
+    def test_adding_or_removing_by_hand_is_refused_with_the_way_out(self):
+        for change in (lambda: self.app.set_group_connection("everything", "petstore", "read-only"),
+                       lambda: self.app.remove_group_connection("everything", "petstore")):
+            with self.assertRaises(ApiError) as refused:
+                change()
+            self.assertEqual(refused.exception.kind, "holds_all")
+            self.assertIn("groups edit everything --no-all", refused.exception.message)
+        self.assertEqual(self.names(), {"petstore": 2})
+
+    def test_turning_it_off_keeps_what_it_holds_and_stops_following(self):
+        after = self.app.edit_group("everything", {"all": False})
+        self.assertEqual((after["all"], after["connections"][0]["mode"]), (False, "all"))
+        self.app.add_connection({"name": "notes", "url": "https://notes.example.com/mcp"})
+        self.assertEqual(self.names(), {"petstore": 2})
+        self.app.remove_group_connection("everything", "petstore")
+        self.assertEqual(self.names(), {})
+
+    def test_an_ordinary_group_can_be_made_to_hold_everything(self):
+        self.app.create_group({"name": "work"})
+        self.app.set_group_connection("work", "petstore", ["listCustomers"])
+        self.app.add_connection({"name": "notes", "url": "https://notes.example.com/mcp"})
+        after = self.app.edit_group("work", {"all": True})
+        self.assertEqual({c["name"]: c["tools"] for c in after["connections"]}, {"notes": 1, "petstore": 2})
+
+    def test_keys_and_config_are_those_of_any_group(self):
+        made = self.app.create_key("everything", "laptop")
+        self.assertIn(BASE + "/g/everything/mcp", made["mcp_config"]["claude_code"])
+        self.assertEqual([k["label"] for k in self.app.keys("everything")], ["laptop"])
+
+    def test_all_is_true_or_false(self):
+        with self.assertRaises(ApiError):
+            self.app.create_group({"name": "x", "all": "yes"})
+        with self.assertRaises(ApiError):
+            self.app.edit_group("everything", {"all": 1})
+
+    def test_deleting_it_forgets_it(self):
+        self.app.delete_group("everything")
+        self.app.add_connection({"name": "notes", "url": "https://notes.example.com/mcp"})
+        self.assertEqual(self.app.store.read()["groups"], {})
 
 
 class Status(unittest.TestCase):

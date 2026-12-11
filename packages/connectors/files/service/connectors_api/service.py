@@ -15,6 +15,7 @@ NAME = re.compile(r"^[a-z][a-z0-9_-]{0,31}$")
 INTERACTIVE = ("mcp_oauth", "oauth2")
 STATUSES = ("connected", "needs_auth", "needs_configuration", "error")
 MODES = ("all", "read-only")
+BROWSE = ("installed", "catalog", "custom")
 READ_METHODS = ("GET", "HEAD", "OPTIONS")
 CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 CODE_SECONDS = 300
@@ -67,7 +68,9 @@ class Connectors:
             return report
         rows = self.connections()
         report["connections"] = len(rows)
-        report["groups"] = len(self.engine.groups())
+        groups = self.engine.groups()
+        report["groups"] = len(groups)
+        report["all_groups"] = sorted(group["name"] for group in groups if self._is_all(group["id"]))
         for status in STATUSES:
             report[status] = sum(1 for row in rows if row["status"] == status)
         return report
@@ -190,6 +193,49 @@ class Connectors:
             "groups": sorted(groups),
             "created_at": connection["created_at"],
         }
+
+    def browse(self, show="", text=""):
+        """Everything there is to connect, in one list: what is connected or
+        added, then what the catalog still offers. Each row says its state
+        and the one thing to do next, so a screen joins nothing."""
+        if show and show not in BROWSE:
+            raise ApiError("filter is one of " + ", ".join(BROWSE))
+        rows, taken = [], set()
+        for row in self.connections():
+            taken.add(row["catalog"])
+            entry = self.catalog.get(row["catalog"]) if row["catalog"] else None
+            state = {"needs_configuration": "needs_setup"}.get(row["status"], row["status"])
+            action = {"needs_setup": "configure", "needs_auth": "sign_in", "connected": "none"}.get(state)
+            if action is None:
+                fields = self._fields(self._meta(row["id"]))
+                action = "sign_in" if row["auth"] in INTERACTIVE else "configure" if fields else "test"
+            rows.append({
+                "key": "connection:" + row["name"], "connection": row["name"], "id": row["id"], "catalog": row["catalog"],
+                "title": row["title"], "summary": entry["summary"] if entry else "", "category": entry["category"] if entry else "",
+                "icon": row["icon"], "kind": row["kind"], "origin": row["origin"], "installed": True,
+                "state": state, "action": action, "message": row["message"], "tools": row["tools"], "groups": row["groups"],
+            })
+        for entry in self.catalog.search():
+            if entry["id"] in taken:
+                continue
+            rows.append({
+                "key": "catalog:" + entry["id"], "connection": None, "id": None, "catalog": entry["id"],
+                "title": entry["name"], "summary": entry["summary"], "category": entry["category"],
+                "icon": entry.get("icon") or {}, "kind": entry["kind"], "origin": "catalog", "installed": False,
+                "state": "available", "action": "add", "message": "", "tools": {"total": 0, "enabled": 0}, "groups": [],
+                "needs_setup": bool(entry.get("setup")),
+            })
+        words = text.lower().split()
+        shown = []
+        for row in rows:
+            hay = " ".join([row["connection"] or "", row["title"], row["catalog"] or "", row["category"], row["summary"]]).lower()
+            if show == "installed" and not row["installed"]:
+                continue
+            if show in ("catalog", "custom") and row["origin"] != show:
+                continue
+            if all(word in hay for word in words):
+                shown.append(row)
+        return sorted(shown, key=lambda row: (not row["installed"], row["title"].lower(), row["connection"] or ""))
 
     def _connection(self, ref):
         for connection in self.engine.connections():
@@ -339,6 +385,7 @@ class Connectors:
                 group.get("connections", {}).pop(connection["id"], None)
 
         self.store.change(forget)
+        self._fill_all_groups()
         return {"removed": connection["name"]}
 
     def _settle(self, connection_id):
@@ -448,6 +495,7 @@ class Connectors:
         for name, enabled in wanted.items():
             if by_name[name]["enabled"] != enabled:
                 self.engine.update_tool(by_name[name]["id"], enabled=enabled)
+        self._fill_all_groups()
         return self.tools(connection["id"])
 
     def setup_list(self):
@@ -528,7 +576,9 @@ class Connectors:
 
     def _group_view(self, group, detail=False):
         in_group = set(self.engine.group_tools(group["id"]))
-        modes = (self.store.read()["groups"].get(group["id"]) or {}).get("connections", {})
+        kept = self.store.read()["groups"].get(group["id"]) or {}
+        everything = bool(kept.get("all"))
+        modes = kept.get("connections", {})
         names = {c["id"]: c["name"] for c in self.engine.connections()}
         per_connection = {}
         for tool in self.engine.tools():
@@ -537,11 +587,12 @@ class Connectors:
         connections = []
         for connection_id, tools in per_connection.items():
             item = {"id": connection_id, "name": names.get(connection_id, connection_id),
-                    "mode": modes.get(connection_id, "specific"), "tools": len(tools)}
+                    "mode": "all" if everything else modes.get(connection_id, "specific"), "tools": len(tools)}
             if detail:
                 item["tool_names"] = sorted(tools)
             connections.append(item)
-        view = dict(group, url=self.mcp_url(group), connections=sorted(connections, key=lambda c: c["name"]))
+        view = dict(group, url=self.mcp_url(group), all=everything,
+                    connections=sorted(connections, key=lambda c: c["name"]))
         if not detail:
             view["keys"] = len(self.engine.keys(group["id"]))
         return view
@@ -552,7 +603,12 @@ class Connectors:
             raise ApiError("a group name is lower case letters, digits, dashes and underscores, starting with a letter, at most 32")
         if any(name in (g["name"], g["slug"]) for g in self.engine.groups()):
             raise ApiError(f"a group called {name!r} already exists", 409, "conflict")
+        everything = (body or {}).get("all", False)
+        if not isinstance(everything, bool):
+            raise ApiError("all is true or false")
         group = self.engine.create_group(name, (body or {}).get("description") or "")
+        if everything:
+            self._set_all(group["id"], True)
         return self.group(group["id"])
 
     def edit_group(self, ref, body):
@@ -563,7 +619,13 @@ class Connectors:
                 raise ApiError("a group name is lower case letters, digits, dashes and underscores, starting with a letter, at most 32")
             if any(name in (g["name"], g["slug"]) and g["id"] != group["id"] for g in self.engine.groups()):
                 raise ApiError(f"a group called {name!r} already exists", 409, "conflict")
-        self.engine.update_group(group["id"], name=name, description=(body or {}).get("description"))
+        everything = (body or {}).get("all")
+        if everything is not None and not isinstance(everything, bool):
+            raise ApiError("all is true or false")
+        if name is not None or (body or {}).get("description") is not None:
+            self.engine.update_group(group["id"], name=name, description=(body or {}).get("description"))
+        if everything is not None and everything != self._is_all(group["id"]):
+            self._set_all(group["id"], everything)
         return self.group(group["id"])
 
     def delete_group(self, ref):
@@ -574,6 +636,7 @@ class Connectors:
 
     def set_group_connection(self, group_ref, connection_ref, tools):
         group = self._group(group_ref)
+        self._refuse_all(group)
         connection = self._connection(connection_ref)
         chosen, mode = self._choose(connection, tools)
         others = self._others(group["id"], connection["id"])
@@ -611,6 +674,7 @@ class Connectors:
 
     def remove_group_connection(self, group_ref, connection_ref):
         group = self._group(group_ref)
+        self._refuse_all(group)
         connection = self._connection(connection_ref)
         self.engine.set_group_tools(group["id"], self._others(group["id"], connection["id"]))
 
@@ -623,16 +687,54 @@ class Connectors:
     def _reapply(self, connection_id):
         """A group that took all of a connection's tools, or its read-only
         ones, takes the ones a refresh brought in too."""
+        self._fill_all_groups()
         connection = {"id": connection_id, "name": connection_id}
         for group_id, group in self.store.read()["groups"].items():
             mode = group.get("connections", {}).get(connection_id)
-            if mode not in MODES:
+            if mode not in MODES or group.get("all"):
                 continue
             try:
                 chosen, _ = self._choose(connection, mode)
                 self.engine.set_group_tools(group_id, self._others(group_id, connection_id) + chosen)
             except (ApiError, EngineError):
                 continue
+
+    def _is_all(self, group_id):
+        return bool((self.store.read()["groups"].get(group_id) or {}).get("all"))
+
+    def _fill_all_groups(self):
+        """A group that holds everything is given every tool that is turned
+        on, of every connection, again: after a connection comes or goes, a
+        refresh, or a tool is turned on or off."""
+        wanted = None
+        live = {group["id"] for group in self.engine.groups()}
+        for group_id, group in self.store.read()["groups"].items():
+            if not group.get("all") or group_id not in live:
+                continue
+            if wanted is None:
+                wanted = sorted(tool["id"] for tool in self.engine.tools() if tool["enabled"])
+            if sorted(self.engine.group_tools(group_id)) != wanted:
+                self.engine.set_group_tools(group_id, wanted)
+
+    def _set_all(self, group_id, everything):
+        connections = {}
+        if not everything:
+            owner = {tool["id"]: tool["connection_id"] for tool in self.engine.tools()}
+            connections = {owner[t]: "all" for t in self.engine.group_tools(group_id) if t in owner}
+
+        def remember(data):
+            group = data["groups"].setdefault(group_id, {})
+            group["all"] = everything
+            group["connections"] = connections
+
+        self.store.change(remember)
+        self._fill_all_groups()
+
+    def _refuse_all(self, group):
+        if self._is_all(group["id"]):
+            raise ApiError(
+                f"{group['name']} holds every connection, so there is nothing to add or take out by hand: "
+                f"turn that off first with `devmachine connectors groups edit {group['name']} --no-all`", 409, "holds_all")
 
     def keys(self, group_ref):
         return self.engine.keys(self._group(group_ref)["id"])

@@ -91,6 +91,14 @@ class Api(unittest.TestCase):
         self.assertEqual((response.status, body["status"], body["tools"]["total"]), (201, "connected", 1))
         response, body = self.call("GET", "/api/v1/connections?origin=custom")
         self.assertEqual([row["name"] for row in body["connections"]], ["pets"])
+        response, body = self.call("GET", "/api/v1/browse?filter=installed&q=pets")
+        self.assertEqual([(row["key"], row["state"], row["action"]) for row in body["rows"]],
+                         [("connection:pets", "connected", "none")])
+        self.assertEqual(self.call("GET", "/api/v1/browse?filter=mine")[0].status, 400)
+        response, body = self.call("POST", "/api/v1/groups", {"name": "everything", "all": True})
+        self.assertEqual((response.status, body["all"], body["connections"][0]["name"]), (201, True, "pets"))
+        response, body = self.call("PUT", "/api/v1/groups/everything/connections/pets", {"tools": "all"})
+        self.assertEqual((response.status, body["error"]["kind"]), (409, "holds_all"))
         self.assertEqual(self.call("DELETE", "/api/v1/connections/pets")[0].status, 200)
 
     def test_refusals_carry_their_kind_and_status(self):

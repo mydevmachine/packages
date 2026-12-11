@@ -435,29 +435,39 @@ function setupCard(entry) {
 
 function groupsView() {
   if (!state.groups.length) {
-    return h("div", { class: "list" }, h("div", { class: "empty" },
-      "No groups yet. A group is a set of connections with an MCP address and keys of its own."));
+    return h("div", { class: "list" }, h("div", { class: "empty stack" },
+      h("p", {}, "No groups yet. A group is a set of connections with an MCP address and keys of its own."),
+      h("div", { class: "row choice" },
+        h("button", { class: "button primary", onclick: async () => {
+          const group = await attempt(() => call("POST", "/groups", { name: "everything", all: true }), "Group made");
+          if (group) { await reload(); groupPanel(group.name); }
+        } }, "One group with everything"),
+        h("button", { class: "button", onclick: newGroup }, "A group you pick"))));
   }
   return h("div", { class: "list" }, state.groups.map((group) => h("button", { class: "item", onclick: () => groupPanel(group.name) },
     tile({ text: group.name.slice(0, 2).toUpperCase() }, group.name),
     h("div", { class: "spacer" }, h("div", { class: "name" }, group.name),
       h("div", { class: "sub" }, group.description || group.url)),
-    h("div", { class: "row wrap" }, group.connections.map((one) => h("span", { class: "chip" }, `${one.name} · ${one.tools}`))),
+    h("div", { class: "row wrap" }, group.all ? h("span", { class: "chip all" }, "all")
+      : group.connections.map((one) => h("span", { class: "chip" }, `${one.name} · ${one.tools}`))),
     h("span", { class: "chip" }, group.keys === 1 ? "1 key" : `${group.keys} keys`))));
 }
 
 function newGroup() {
   const name = h("input", { class: "field", placeholder: "work", required: true, pattern: "[a-z][a-z0-9_-]{0,31}", autofocus: true });
   const description = h("input", { class: "field", placeholder: "What it is for" });
+  const everything = h("input", { type: "checkbox" });
   open("dialog", h("form", { class: "stack", onsubmit: async (event) => {
     event.preventDefault();
-    const group = await attempt(() => call("POST", "/groups", { name: name.value.trim(), description: description.value.trim() }), "Group made");
+    const body = { name: name.value.trim(), description: description.value.trim(), all: everything.checked };
+    const group = await attempt(() => call("POST", "/groups", body), "Group made");
     if (group) { await reload(); groupPanel(group.name); }
   } },
     h("h1", {}, "New group"),
     h("label", { class: "form" }, h("span", {}, "Name"), name,
       h("small", {}, "Lower case letters, digits and dashes. It is part of the group's MCP address.")),
     h("label", { class: "form" }, h("span", {}, "Description"), description),
+    h("label", { class: "check" }, everything, "It holds every connection, now and later"),
     h("div", { class: "row" }, h("span", { class: "spacer" }),
       h("button", { class: "button", type: "button", onclick: closeLayer }, "Cancel"), h("button", { class: "button primary" }, "Create"))));
 }
@@ -470,6 +480,11 @@ async function groupPanel(name, made) {
   const inGroup = Object.fromEntries(group.connections.map((one) => [one.name, one]));
   const connectionRow = (row) => {
     const mine = inGroup[row.name];
+    if (group.all) {
+      return h("div", { class: "row" }, tile(row.icon, row.title),
+        h("div", { class: "spacer" }, h("div", { class: "name" }, row.name),
+          h("div", { class: "sub muted" }, mine ? `${mine.tools} tools` : "no tools yet")));
+    }
     const select = h("select", { class: "field", onchange: async (event) => {
       const mode = event.target.value;
       if (mode === "none") await attempt(() => call("DELETE", `${path}/connections/${encodeURIComponent(row.name)}`));
@@ -503,7 +518,8 @@ async function groupPanel(name, made) {
   const label = h("input", { class: "field", placeholder: "Label, such as the agent that will use it" });
   const config = made ? made.mcp_config : group.mcp_config;
   open("panel", h("div", { class: "stack" },
-    h("div", { class: "row" }, h("h1", {}, group.name), h("span", { class: "spacer" }),
+    h("div", { class: "row" }, h("h1", {}, group.name), group.all ? h("span", { class: "chip all" }, "all") : null,
+      h("span", { class: "spacer" }),
       h("button", { class: "button small danger", onclick: async () => {
         if (!confirm(`Delete ${group.name}? Its keys stop working at once.`)) return;
         if (await attempt(() => call("DELETE", path), "Deleted")) { closeLayer(); reload(); }
@@ -515,6 +531,7 @@ async function groupPanel(name, made) {
       h("h2", {}, `Key “${made.label}” — shown only now`), codeBlock(made.key, "Key"),
       h("p", { class: "muted" }, "Copy it now. The snippets below already hold it.")) : null,
     h("h3", {}, "Connections"),
+    group.all ? h("p", { class: "muted" }, "This group holds every connection, and takes each new one by itself.") : null,
     state.connections.length ? state.connections.map(connectionRow) : h("p", { class: "muted" }, "Connect something first."),
     h("h3", {}, "Keys"),
     group.keys.length ? group.keys.map(keyRow) : h("p", { class: "muted" }, "No keys yet. An agent needs one to use this group."),
