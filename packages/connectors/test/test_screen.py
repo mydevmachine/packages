@@ -109,6 +109,8 @@ class Screen(unittest.TestCase):
         self.act("connect", "catalog:chat", client_id="A1")
         self.assertEqual(self.source("setup-steps", "connection:chat")["redirect_url"], BASE + "/oauth/callback")
         self.assertEqual(self.source("setup-steps", "catalog:billing")["redirect_url"], "")
+        self.assertEqual(steps["note"], steps["steps"] + "\n\nRedirect URL to register: " + BASE + "/oauth/callback")
+        self.assertEqual(self.source("setup-steps", "catalog:billing")["note"], "")
 
     def test_the_setup_list_counts_what_waits_and_configure_saves_it(self):
         self.app.add_connection({"catalog": "billing"})
@@ -156,7 +158,7 @@ class Screen(unittest.TestCase):
     def test_a_group_with_everything_or_one_you_pick(self):
         self.add_pets()
         self.assertIn("holds every connection", self.act("group-new", name="everything", holds="everything")["message"])
-        self.assertIn("is empty", self.act("group-new", name="work", holds="chosen", description="day job")["message"])
+        self.assertIn("is empty. Use Add or change a connection", self.act("group-new", name="work", holds="chosen", description="day job")["message"])
         self.assertIn("name", self.act("group-new", name="work")["errors"])
         groups = {row["id"]: row for row in self.source("groups")}
         self.assertEqual((groups["everything"]["holds"], groups["everything"]["all"], groups["everything"]["detail"]),
@@ -191,6 +193,56 @@ class Screen(unittest.TestCase):
         self.act("group-set", "work", everything=False, mode_pets="out")
         self.assertEqual([c["name"] for c in self.app.group("work")["connections"]], ["notes"])
         self.assertEqual(self.act("group-delete", "work"), {"ok": True, "message": "work was deleted, with its keys."})
+
+    def test_one_connection_of_a_group_with_its_tools_checked(self):
+        self.add_pets()
+        self.act("group-new", name="work", holds="chosen")
+        self.assertEqual(self.source("connections"), [{"id": "pets", "name": "pets", "detail": "pets · 2 tools"}])
+        self.assertEqual(self.source("member-fields", "work", "pets")["fields"],
+                         [{"id": "tools", "title": "Tools of pets", "type": "multi-select", "options": ["addPet", "listPets"], "default": []}])
+        self.assertEqual(self.act("member-set", "work", "pets", mode="chosen")["errors"], {"tools": "Choose at least one tool."})
+        self.assertEqual(self.act("member-set", "work", "pets", mode="chosen", tools=["addPet"]), {"ok": True, "message": "pets is in work."})
+        self.assertEqual(self.source("member-fields", "work", "pets")["fields"][0]["default"], ["addPet"])
+        self.assertEqual(self.source("group-members", "work"), [{"id": "pets", "name": "pets", "detail": "1 tools · chosen tools"}])
+        self.act("member-set", "work", "pets", mode="read-only")
+        self.assertEqual(self.source("group-members", "work")[0]["detail"], "1 tools · read-only tools")
+        self.act("member-set", "work", "pets")
+        self.assertEqual(self.source("group-members", "work")[0]["detail"], "2 tools · all tools")
+        self.assertEqual(self.act("member-set", "work", "pets", mode="out"), {"ok": True, "message": "pets is out of work."})
+        self.assertEqual(self.source("group-members", "work"), [])
+        self.act("add-custom", name="notes", kind="mcp", url="https://notes.example.com/mcp")
+        self.assertIn("mode", self.act("member-set", "work", "notes", mode="read-only")["errors"])
+
+    def test_a_group_is_switched_to_everything_and_back(self):
+        self.add_pets()
+        self.act("group-new", name="work", holds="chosen")
+        self.assertEqual(self.act("group-all", "work", "on"), {"ok": True, "message": "work holds every connection, now and later."})
+        self.assertEqual(self.source("groups")[0]["all"], "true")
+        self.assertEqual(self.act("member-set", "work", "pets", mode="out")["ok"], False)
+        self.assertIn("takes no new connection", self.act("group-all", "work", "off")["message"])
+        self.assertEqual(self.source("group-members", "work")[0]["detail"], "2 tools · all tools")
+        self.assertEqual(self.act("group-all", "work", "maybe")["ok"], False)
+
+    def test_the_keys_of_one_group(self):
+        self.act("group-new", name="work", holds="chosen")
+        self.assertEqual(self.source("group-keys", "work"), [])
+        self.act("agent", "work", label="laptop")
+        row = self.source("group-keys", "work")[0]
+        self.assertEqual((row["label"], row["detail"][:20]), ("laptop", "starts with cmd_k"[:17] + row["detail"][17:20]))
+
+    def test_tools_are_one_list_with_the_ones_that_are_on_checked(self):
+        self.add_pets()
+        field = self.source("tools-list", "connection:pets")["fields"][0]
+        self.assertEqual((field["id"], field["type"], field["options"], field["default"]),
+                         ("on", "multi-select", ["addPet", "listPets"], ["addPet", "listPets"]))
+        self.assertEqual(self.act("tools-save", "connection:pets", on=["listPets"]), {"ok": True, "message": "Saved."})
+        self.assertEqual(self.source("tools-list", "connection:pets")["fields"][0]["default"], ["listPets"])
+        self.assertEqual(self.act("tools-save", "connection:pets", on=["listPets"]), {"ok": True, "message": "Nothing was changed."})
+        self.act("tools-save", "connection:pets", on=[])
+        self.assertEqual(self.source("tools-list", "connection:pets")["fields"][0]["default"], [])
+        self.assertEqual(self.act("tools-save", "connection:pets"), {"ok": True, "message": "Nothing was changed."})
+        self.app.add_connection({"catalog": "tracker"})
+        self.assertEqual(self.source("tools-list", "connection:tracker"), {"fields": []})
 
     def test_connect_an_agent_shows_a_key_once_with_the_configuration_that_holds_it(self):
         self.act("group-new", name="work", holds="chosen")
@@ -244,7 +296,6 @@ class Declared(unittest.TestCase):
         known = set(re.findall(r'"([a-z-]+)": \((?:src|act)_', code)) | {"api", "status"}
         self.assertEqual(used - set(declared), set())
         self.assertEqual(set(declared), known)
-        self.assertEqual(used, known - {"api", "status"})
 
 
 if __name__ == "__main__":

@@ -286,11 +286,15 @@ commands of `bin/connectors`, listed under `commands` in `package.yml`:
 
 - Sources print the JSON a list or a form is drawn from: `connectors` (every
   connector, added or not, with its state), `setup`, `groups`, `keys`,
-  `state`, `setup-fields`, `setup-steps`, `group-fields`, `tools-fields`.
-- Actions read `{"values", "item"}` on their input and print `{"ok", ...}`:
-  `connect`, `setup-set`, `add-custom`, `test`, `refresh`, `rename`, `remove`,
-  `tools-set`, `group-new`, `group-set`, `group-delete`, `agent`,
-  `key-rotate`, `key-revoke`.
+  `connections`, `state`, `setup-fields`, `setup-steps`, `group-members`,
+  `group-keys`, `member-fields`, `tools-list`.
+- Actions read `{"values", "item", "pick"}` on their input and print
+  `{"ok", ...}`: `connect`, `setup-set`, `add-custom`, `test`, `refresh`,
+  `rename`, `remove`, `tools-save`, `group-new`, `group-all`, `member-set`,
+  `group-delete`, `agent`, `key-rotate`, `key-revoke`.
+- `group-fields`, `group-set`, `tools-fields` and `tools-set` are what an
+  earlier version of the screen ran. They still answer, for an app that has
+  not read the new screen yet.
 
 Try one from a terminal with `devmachine apps data connectors/connectors
 connectors` and `devmachine apps run connectors/connectors forms.new-group.submit`.

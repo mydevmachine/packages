@@ -15,8 +15,11 @@ screen:
     state: {run: "state {id}"}
     setup-fields: {run: "setup-fields {id}"}
     setup-steps: {run: "setup-steps {id}"}
-    group-fields: {run: "group-fields {id}"}
-    tools-fields: {run: "tools-fields {id}"}
+    tools-list: {run: "tools-list {id}"}
+    connections: {run: connections}
+    group-members: {run: "group-members {id}"}
+    group-keys: {run: "group-keys {id}"}
+    member-fields: {run: "member-fields {item.id} {pick.id}"}
   tabs:
     - id: connections
       title: Connections
@@ -24,12 +27,13 @@ screen:
       source: connectors
       search: true
       filters:
-        - field: installed
-          title: Show
-          options: [{value: "true", title: Installed}, {value: "false", title: Not added}]
         - field: origin
-          title: From
-          options: [{value: catalog, title: Catalog}, {value: custom, title: Custom}]
+          title: Show
+          style: segmented
+          options:
+            - {value: installed, title: Installed, when: "installed == true"}
+            - {value: catalog, title: Catalog, when: "origin == catalog"}
+            - {value: custom, title: Custom, when: "origin == custom"}
       row:
         title: "{name}"
         detail: "{detail}"
@@ -81,12 +85,15 @@ screen:
         badges:
           - {text: "{holds}", tones: {everything: ok}}
           - "{keys}"
+      open: group
       empty: {title: No groups yet, detail: "A group is what an agent connects to. Make one with everything, or one you pick."}
       actions:
         primary: {title: New group, style: primary, icon: plus, open: new-group}
         row:
           - {title: Connect an agent, style: primary, open: agent}
-          - {title: Choose connections, open: group-connections}
+          - {title: Add or change a connection, open: member, when: "all == false"}
+          - {title: Hold every connection, run: "group-all {id} on", when: "all == false"}
+          - {title: Stop holding every connection, run: "group-all {id} off", when: "all == true"}
           - {title: Copy the MCP address, copy: "{url}"}
           - title: Delete
             style: destructive
@@ -109,6 +116,24 @@ screen:
             run: "key-revoke {id}"
             confirm: {title: "Revoke {label}?", detail: Whatever uses it stops working at once., destructive: true}
   details:
+    group:
+      title: "{name}"
+      fields:
+        - {title: MCP address, value: "{url}", copy: true}
+        - {title: Holds, value: "{holds}"}
+        - {title: About, value: "{description}"}
+      lists:
+        - title: Connections
+          source: group-members
+          row: {title: "{name}", detail: "{detail}"}
+          empty: {title: No connections yet}
+        - title: Keys
+          source: group-keys
+          row: {title: "{label}", detail: "{detail}"}
+          empty: {title: No keys yet, detail: Connect an agent makes the first one.}
+      actions:
+        - {title: Connect an agent, style: primary, open: agent}
+        - {title: Add or change a connection, open: member, when: "all == false"}
     needs:
       title: "{name}"
       source: setup-steps
@@ -123,6 +148,10 @@ screen:
     connect:
       title: "Connect {name}"
       steps:
+        - title: What to do first
+          when: "setup == true"
+          source: setup-steps
+          note: "{step.note}"
         - title: Values only you have
           when: "setup == true"
           fields_from: setup-fields
@@ -162,8 +191,8 @@ screen:
     tools:
       title: "Tools of {name}"
       steps:
-        - fields_from: tools-fields
-      submit: {title: Save, run: "tools-set {id}"}
+        - fields_from: tools-list
+      submit: {title: Save, run: "tools-save {id}"}
     new-group:
       title: New group
       steps:
@@ -176,11 +205,21 @@ screen:
               options: [{value: everything, title: "Everything: every connection, now and later"}, {value: chosen, title: Connections you pick}]
             - {id: description, title: Description, type: text}
       submit: {title: Create, run: group-new}
-    group-connections:
-      title: "Connections of {name}"
+    member:
+      title: "A connection of {item.name}"
       steps:
-        - fields_from: group-fields
-      submit: {title: Save, run: "group-set {id}"}
+        - title: Which connection
+          pick: {source: connections, title: "{name}", detail: "{detail}", search: true}
+        - fields:
+            - id: mode
+              title: "What {item.name} gets of it"
+              type: select
+              default: all
+              options: [{value: all, title: All tools}, {value: read-only, title: Read-only tools}, {value: chosen, title: Tools you choose}, {value: out, title: "Nothing, take it out of the group"}]
+        - title: Tools
+          when: "form.mode == chosen"
+          fields_from: member-fields
+      submit: {title: Save, run: "member-set {item.id} {pick.id}"}
     agent:
       title: "Connect an agent to {name}"
       steps:

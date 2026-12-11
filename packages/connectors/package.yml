@@ -79,5 +79,13 @@ commands:
   - agent
   - key-rotate
   - key-revoke
+  - connections
+  - group-members
+  - group-keys
+  - member-fields
+  - tools-list
+  - member-set
+  - group-all
+  - tools-save
 
 apps: apps

@@ -271,8 +271,10 @@ def src_setup_steps(args):
         entry = ask("GET", "/catalog/" + seg(name))
         steps, docs, title = entry["instructions"], entry["docs"], entry["name"]
         redirect = ask("GET", "/status")["base_url"] + "/oauth/callback" if entry["auth"]["type"] != "bearer" else ""
-    return {"id": args[0], "name": title, "steps": "\n".join(f"{i + 1}. {line}" for i, line in enumerate(steps)),
-            "redirect_url": redirect, "docs": docs, "setup": "true"}
+    listed = "\n".join(f"{i + 1}. {line}" for i, line in enumerate(steps))
+    note = listed + (f"\n\nRedirect URL to register: {redirect}" if redirect else "")
+    return {"id": args[0], "name": title, "steps": listed, "note": note, "redirect_url": redirect, "docs": docs,
+            "setup": "true"}
 
 
 def src_setup(args):
@@ -351,6 +353,86 @@ def by_field(err):
     the service itself is not: it goes on, to be said as it is."""
     if err.kind in ("no_admin_token", "service_down", "engine_down"):
         raise err
+
+
+def src_connections(args):
+    """The connections there are to put in a group."""
+    return [{"id": row["name"], "name": row["name"], "detail": f"{row['title']} · {row['tools']['total']} tools"}
+            for row in ask("GET", "/connections")["connections"]]
+
+
+def src_group_members(args):
+    group = ask("GET", "/groups/" + seg(args[0]))
+    words = {"all": "all tools", "read-only": "read-only tools", "specific": "chosen tools"}
+    return [{"id": c["name"], "name": c["name"], "detail": f"{c['tools']} tools · {words.get(c['mode'], c['mode'])}"}
+            for c in group["connections"]]
+
+
+def src_group_keys(args):
+    return [{"id": key["id"], "label": key["label"] or "key",
+             "detail": f"starts with cmd_{key['prefix']} · made {key['created_at'][:10]}"}
+            for key in ask("GET", f"/groups/{seg(args[0])}/keys")["keys"]]
+
+
+def src_member_fields(args):
+    """The tools of one connection, with the ones a group holds checked."""
+    group = ask("GET", "/groups/" + seg(args[0]))
+    held = next((c["tool_names"] for c in group["connections"] if c["name"] == args[1]), [])
+    names = [tool["name"] for tool in ask("GET", f"/connections/{seg(args[1])}/tools")["tools"]]
+    return {"fields": [{"id": "tools", "title": f"Tools of {args[1]}", "type": "multi-select", "options": names,
+                        "default": [name for name in names if name in held]}]}
+
+
+def src_tools_list(args):
+    name = connection_of(args[0])
+    tools = ask("GET", f"/connections/{seg(name)}/tools")["tools"]
+    names = [tool["name"] for tool in tools]
+    return {"fields": [{"id": "on", "title": "Tools that are on", "type": "multi-select", "options": names,
+                        "default": [tool["name"] for tool in tools if tool["enabled"]],
+                        "help": "A tool turned off is hidden from every group."}] if names else []}
+
+
+def act_member_set(args):
+    values, _ = said()
+    mode = text_of(values, "mode") or "all"
+    path = f"/groups/{seg(args[0])}/connections/{seg(args[1])}"
+    try:
+        if mode == "out":
+            ask("DELETE", path)
+            return fine(f"{args[1]} is out of {args[0]}.")
+        chosen = values.get("tools") if mode == "chosen" else mode
+        if mode == "chosen" and not (isinstance(chosen, list) and chosen):
+            return {"ok": False, "errors": {"tools": "Choose at least one tool."}}
+        ask("PUT", path, {"tools": chosen})
+    except Refused as err:
+        by_field(err)
+        return {"ok": False, "errors": {"mode": err.message}}
+    return fine(f"{args[1]} is in {args[0]}.")
+
+
+def act_group_all(args):
+    if args[1] not in ("on", "off"):
+        return {"ok": False, "message": "group-all takes on or off"}
+    ask("PATCH", "/groups/" + seg(args[0]), {"all": args[1] == "on"})
+    if args[1] == "on":
+        return fine(f"{args[0]} holds every connection, now and later.")
+    return fine(f"{args[0]} keeps what it holds and takes no new connection by itself.")
+
+
+def act_tools_save(args):
+    values, _ = said()
+    name = connection_of(args[0])
+    wanted = values.get("on")
+    if not isinstance(wanted, list):
+        return fine("Nothing was changed.")
+    tools = ask("GET", f"/connections/{seg(name)}/tools")["tools"]
+    body = {"enable": [t["name"] for t in tools if t["name"] in wanted and not t["enabled"]],
+            "disable": [t["name"] for t in tools if t["name"] not in wanted and t["enabled"]]}
+    body = {key: names for key, names in body.items() if names}
+    if not body:
+        return fine("Nothing was changed.")
+    ask("PATCH", f"/connections/{seg(name)}/tools", body)
+    return fine("Saved.")
 
 
 def fine(message="", **more):
@@ -493,7 +575,7 @@ def act_group_new(args):
         return {"ok": False, "errors": {"name": err.message}}
     if group["all"]:
         return fine(f"{group['name']} holds every connection. Use Connect an agent to give it a key.")
-    return fine(f"{group['name']} is empty. Use Choose connections to fill it.")
+    return fine(f"{group['name']} is empty. Use Add or change a connection to fill it.")
 
 
 def act_group_set(args):
@@ -572,12 +654,15 @@ def act_key_revoke(args):
 
 SOURCES = {"connectors": (src_connectors, 0), "state": (src_state, 1), "setup": (src_setup, 0),
            "setup-fields": (src_setup_fields, 1), "setup-steps": (src_setup_steps, 1), "groups": (src_groups, 0),
-           "keys": (src_keys, 0), "group-fields": (src_group_fields, 1), "tools-fields": (src_tools_fields, 1)}
+           "keys": (src_keys, 0), "group-fields": (src_group_fields, 1), "tools-fields": (src_tools_fields, 1),
+           "connections": (src_connections, 0), "group-members": (src_group_members, 1), "group-keys": (src_group_keys, 1),
+           "member-fields": (src_member_fields, 2), "tools-list": (src_tools_list, 1)}
 ACTIONS = {"connect": (act_connect, 1), "setup-set": (act_setup_set, 1), "add-custom": (act_add_custom, 0),
            "test": (act_test, 1), "refresh": (act_refresh, 1), "rename": (act_rename, 1), "remove": (act_remove, 1),
            "tools-set": (act_tools_set, 1), "group-new": (act_group_new, 0), "group-set": (act_group_set, 1),
            "group-delete": (act_group_delete, 1), "agent": (act_agent, 1), "key-rotate": (act_key_rotate, 1),
-           "key-revoke": (act_key_revoke, 1)}
+           "key-revoke": (act_key_revoke, 1), "member-set": (act_member_set, 2), "group-all": (act_group_all, 2),
+           "tools-save": (act_tools_save, 1)}
 
 
 def screen(name, args):
