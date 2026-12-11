@@ -1,0 +1,206 @@
+packages/connectors/files/service/connectors_api/web/app.js
+  s_b7f9e2e780479f::t_b5cb59ff8914f9 1-573
+  s_b7f9e2e780479f::t_f3f5e21176ab60 574-578
+packages/connectors/files/service/connectors_api/web/app.css
+  s_b7f9e2e780479f::t_e00ace0419a239 1-141
+  s_b7f9e2e780479f::t_9ee6799ca2d45f 142-144
+packages/connectors/files/service/connectors_api/service.py
+  s_b7f9e2e780479f::t_dde9c452f2c954 1-711
+  s_b7f9e2e780479f::t_ef36ed996aa2b8 712-717
+packages/connectors/README.md
+  s_b7f9e2e780479f::t_529c7aa29e9c6d 1-231
+packages/connectors/test/test_service.py
+  s_b7f9e2e780479f::t_8b91fd86cee85f 1-332
+  s_b7f9e2e780479f::t_4714333fa7358a 333-346
+packages/connectors/files/service/connectors_api/comind.py
+  s_b7f9e2e780479f::t_f9a0653b45414e 1-322
+  s_b7f9e2e780479f::t_9c0dbdae489330 323-337
+packages/connectors/files/service/connectors_api/web/index.html
+  s_b7f9e2e780479f::t_3ad65e44f958da 1-16
+README.md
+  s_b7f9e2e780479f::t_74168c0f3ed54e 90
+packages/connectors/apps/connectors/app.yml
+  s_b7f9e2e780479f::t_050398e424dd99 1-10
+packages/connectors/bin/connectors
+  s_b7f9e2e780479f::t_b37af8f001f92c 1-141
+packages/connectors/defaults/main.yml
+  s_b7f9e2e780479f::t_e58b00a446ceb5 1-26
+packages/connectors/files/patches/oauth-callback-public-base-url.patch
+  s_b7f9e2e780479f::t_b4f324116a5850 1-26
+packages/connectors/files/service/catalog/airtable.json
+  s_b7f9e2e780479f::t_fb9ac079c2be07 1-17
+packages/connectors/files/service/catalog/asana.json
+  s_b7f9e2e780479f::t_57b2943b684abc 1-38
+packages/connectors/files/service/catalog/atlassian.json
+  s_b7f9e2e780479f::t_ff295a56efd0e3 1-17
+packages/connectors/files/service/catalog/buildkite.json
+  s_b7f9e2e780479f::t_bec8baa2957dbe 1-17
+packages/connectors/files/service/catalog/canva.json
+  s_b7f9e2e780479f::t_ada2266d0501ee 1-17
+packages/connectors/files/service/catalog/clickup.json
+  s_b7f9e2e780479f::t_53125b501cf408 1-17
+packages/connectors/files/service/catalog/cloudflare-ai-gateway.json
+  s_b7f9e2e780479f::t_c2bbd6d3c23991 1-17
+packages/connectors/files/service/catalog/cloudflare-api.json
+  s_b7f9e2e780479f::t_cea729ce1f32cb 1-17
+packages/connectors/files/service/catalog/cloudflare-auditlogs.json
+  s_b7f9e2e780479f::t_649d80bb3bda0e 1-17
+packages/connectors/files/service/catalog/cloudflare-autorag.json
+  s_b7f9e2e780479f::t_7d7e64bfa35837 1-17
+packages/connectors/files/service/catalog/cloudflare-bindings.json
+  s_b7f9e2e780479f::t_e7d6ea6894b9ee 1-17
+packages/connectors/files/service/catalog/cloudflare-browser.json
+  s_b7f9e2e780479f::t_3455a1e91b1a22 1-17
+packages/connectors/files/service/catalog/cloudflare-builds.json
+  s_b7f9e2e780479f::t_45ceb4e9ff934e 1-17
+packages/connectors/files/service/catalog/cloudflare-casb.json
+  s_b7f9e2e780479f::t_0988e6c28c5cbb 1-17
+packages/connectors/files/service/catalog/cloudflare-containers.json
+  s_b7f9e2e780479f::t_09afe737aa9ece 1-17
+packages/connectors/files/service/catalog/cloudflare-dex.json
+  s_b7f9e2e780479f::t_f1dc673c4e05bc 1-17
+packages/connectors/files/service/catalog/cloudflare-dns-analytics.json
+  s_b7f9e2e780479f::t_abc07a856b0238 1-17
+packages/connectors/files/service/catalog/cloudflare-docs.json
+  s_b7f9e2e780479f::t_89ff1e39f84727 1-17
+packages/connectors/files/service/catalog/cloudflare-graphql.json
+  s_b7f9e2e780479f::t_814d5275666579 1-17
+packages/connectors/files/service/catalog/cloudflare-logs.json
+  s_b7f9e2e780479f::t_6678abccbffdec 1-17
+packages/connectors/files/service/catalog/cloudflare-observability.json
+  s_b7f9e2e780479f::t_e40c8a02e87d7d 1-17
+packages/connectors/files/service/catalog/cloudflare-radar.json
+  s_b7f9e2e780479f::t_84aa512e4e4705 1-17
+packages/connectors/files/service/catalog/context7.json
+  s_b7f9e2e780479f::t_35cc8f334f134c 1-17
+packages/connectors/files/service/catalog/datadog.json
+  s_b7f9e2e780479f::t_58844d56f5a64b 1-17
+packages/connectors/files/service/catalog/deepwiki.json
+  s_b7f9e2e780479f::t_5cc29a71ab3cac 1-17
+packages/connectors/files/service/catalog/exa.json
+  s_b7f9e2e780479f::t_d4f5f9415c7a89 1-17
+packages/connectors/files/service/catalog/firecrawl.json
+  s_b7f9e2e780479f::t_a3aa71b15ed54c 1-17
+packages/connectors/files/service/catalog/github.json
+  s_b7f9e2e780479f::t_52e35906b2faeb 1-33
+packages/connectors/files/service/catalog/gitlab.json
+  s_b7f9e2e780479f::t_00d5fce9f7eaa0 1-17
+packages/connectors/files/service/catalog/google-calendar.json
+  s_b7f9e2e780479f::t_075ab232ddf51d 1-43
+packages/connectors/files/service/catalog/google-drive.json
+  s_b7f9e2e780479f::t_c23ff860263aea 1-42
+packages/connectors/files/service/catalog/google-gmail.json
+  s_b7f9e2e780479f::t_aae35cf6ec947e 1-42
+packages/connectors/files/service/catalog/grafana.json
+  s_b7f9e2e780479f::t_d5449df34c778e 1-17
+packages/connectors/files/service/catalog/granola.json
+  s_b7f9e2e780479f::t_7e9d5476027dc2 1-17
+packages/connectors/files/service/catalog/huggingface.json
+  s_b7f9e2e780479f::t_20915e84151934 1-17
+packages/connectors/files/service/catalog/jam.json
+  s_b7f9e2e780479f::t_df06e0615fe6a5 1-17
+packages/connectors/files/service/catalog/linear.json
+  s_b7f9e2e780479f::t_b12edf929e6265 1-17
+packages/connectors/files/service/catalog/monday.json
+  s_b7f9e2e780479f::t_ca38859e40a27e 1-17
+packages/connectors/files/service/catalog/neon.json
+  s_b7f9e2e780479f::t_acdb2aedf9f58d 1-17
+packages/connectors/files/service/catalog/netlify.json
+  s_b7f9e2e780479f::t_31100d7e00a8dd 1-17
+packages/connectors/files/service/catalog/notion.json
+  s_b7f9e2e780479f::t_fcf8466a80d94f 1-17
+packages/connectors/files/service/catalog/paypal.json
+  s_b7f9e2e780479f::t_e420fa52a70020 1-17
+packages/connectors/files/service/catalog/plaid.json
+  s_b7f9e2e780479f::t_621c614c1c2e9e 1-17
+packages/connectors/files/service/catalog/posthog.json
+  s_b7f9e2e780479f::t_d7543d833e3c5b 1-17
+packages/connectors/files/service/catalog/ramp.json
+  s_b7f9e2e780479f::t_5153d864971118 1-17
+packages/connectors/files/service/catalog/render.json
+  s_b7f9e2e780479f::t_3477e89c7bdd3a 1-32
+packages/connectors/files/service/catalog/sentry.json
+  s_b7f9e2e780479f::t_42e6fcd2fe2904 1-17
+packages/connectors/files/service/catalog/slack.json
+  s_b7f9e2e780479f::t_4223330b135b36 1-52
+packages/connectors/files/service/catalog/stripe.json
+  s_b7f9e2e780479f::t_ba0e28f6798072 1-17
+packages/connectors/files/service/catalog/supabase.json
+  s_b7f9e2e780479f::t_9e037c1f1a8d4c 1-17
+packages/connectors/files/service/catalog/tavily.json
+  s_b7f9e2e780479f::t_5dac7118dfc7a5 1-17
+packages/connectors/files/service/catalog/todoist.json
+  s_b7f9e2e780479f::t_48cbb9ffc76f83 1-17
+packages/connectors/files/service/catalog/webflow.json
+  s_b7f9e2e780479f::t_6f5c919ccdbc1e 1-17
+packages/connectors/files/service/catalog/wix.json
+  s_b7f9e2e780479f::t_944bbc28148b04 1-17
+packages/connectors/files/service/catalog/zapier.json
+  s_b7f9e2e780479f::t_181f61cd244ef3 1-17
+packages/connectors/files/service/connectors_api/__init__.py
+  s_b7f9e2e780479f::t_cf6f2c7f6e9e40 1-3
+packages/connectors/files/service/connectors_api/__main__.py
+  s_b7f9e2e780479f::t_71e7d88594fd22 1-46
+packages/connectors/files/service/connectors_api/catalog.py
+  s_b7f9e2e780479f::t_2d066631bc18d0 1-92
+packages/connectors/files/service/connectors_api/engine.py
+  s_b7f9e2e780479f::t_e397993f3bfb73 1-117
+packages/connectors/files/service/connectors_api/server.py
+  s_b7f9e2e780479f::t_7985161d8f2e88 1-341
+packages/connectors/files/service/connectors_api/snippets.py
+  s_b7f9e2e780479f::t_d09459ba944045 1-28
+packages/connectors/files/service/connectors_api/store.py
+  s_b7f9e2e780479f::t_ae89fdfc1df4d5 1-45
+packages/connectors/package.yml
+  s_b7f9e2e780479f::t_9de4df68babf92 1-58
+packages/connectors/tasks/engine.yml
+  s_b7f9e2e780479f::t_a0f25c1b38440b 1-132
+packages/connectors/tasks/main.yml
+  s_b7f9e2e780479f::t_69df4e71b80271 1-83
+packages/connectors/tasks/node.yml
+  s_b7f9e2e780479f::t_9c3224acf3e3bd 1-65
+packages/connectors/tasks/publish.yml
+  s_b7f9e2e780479f::t_b6273c365745f4 1-22
+packages/connectors/tasks/service.yml
+  s_b7f9e2e780479f::t_d80c1e40e14907 1-58
+packages/connectors/tasks/tailnet.yml
+  s_b7f9e2e780479f::t_b7f81b1af44750 1-47
+packages/connectors/templates/devmachine-connectors-engine.service.j2
+  s_b7f9e2e780479f::t_ca5451d03974d5 1-28
+packages/connectors/templates/devmachine-connectors-token.path.j2
+  s_b7f9e2e780479f::t_651e4a26d86d4f 1-9
+packages/connectors/templates/devmachine-connectors-token.service.j2
+  s_b7f9e2e780479f::t_eee8ca6d6f951a 1-6
+packages/connectors/templates/devmachine-connectors.service.j2
+  s_b7f9e2e780479f::t_1dd7b60b46e28a 1-27
+packages/connectors/test/catalog/billing.json
+  s_b7f9e2e780479f::t_25da173420dd1e 1-5
+packages/connectors/test/catalog/chat.json
+  s_b7f9e2e780479f::t_6e69aabcf1bca3 1-7
+packages/connectors/test/catalog/tracker.json
+  s_b7f9e2e780479f::t_f2f53eb3cecb51 1-3
+packages/connectors/test/fake_engine.py
+  s_b7f9e2e780479f::t_2c45f3396e1a79 1-180
+packages/connectors/test/test_comind.py
+  s_b7f9e2e780479f::t_70adba6a6969a0 1-104
+packages/connectors/test/test_entrypoint.py
+  s_b7f9e2e780479f::t_3a4ea92c246006 1-100
+packages/connectors/test/test_server.py
+  s_b7f9e2e780479f::t_a473fef62ae481 1-199
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0d7760e641eb592c2e8be6a1a7c35c2790f005e4",
+  "prompts": {},
+  "sessions": {
+    "s_b7f9e2e780479f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "07a44eab-1b2c-4d1c-b84c-95d0310ae1e5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araujo <djalma@nossomos.cc>"
+    }
+  }
+}
