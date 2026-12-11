@@ -66,14 +66,40 @@ machine's own `ts.net` name and certificate. So:
   stored accounts are encrypted with.
 - Installs the Connectors API, a small Python service with no dependency
   beyond Python 3, with the catalog and the screen it serves.
-- Keeps both running as systemd units: `devmachine-connectors-engine` and
-  `devmachine-connectors`. The engine listens on loopback and is never
-  published.
+- Keeps both running: systemd units on Linux, launch daemons on macOS. The
+  engine listens on loopback and is never published.
 - Publishes the Connectors API with `tailscale serve --https=7480`.
 
-It runs on Linux. A macOS machine is refused: the engine would need a launch
-daemon, a Node.js of its own and a build chain there, for a service that
-belongs on a machine that stays on.
+It runs on Linux and on macOS, with the same paths, the same ports and the
+same commands.
+
+### On a Mac
+
+- Node.js comes from the same pinned release, for `darwin` on arm64 or x64.
+  Nothing is installed from Homebrew or MacPorts, so it does not matter which
+  one the Mac uses. `git` comes with the command line tools, which the Mac
+  already needed to be set up at all.
+- The account is a hidden system account, kept off the login window.
+- The services are three launch daemons in `/Library/LaunchDaemons`:
+  `devmachine.connectors.engine`, `devmachine.connectors` and
+  `devmachine.connectors.token`. They start at boot with nobody logged in.
+- launchd cannot read a service's secrets from a file, and those files are
+  root's alone. So each daemon starts `launch/launch` as root, which reads
+  them into the environment, gives up root for the service's own account and
+  becomes the service. The token daemon watches the admin token's file and
+  restarts the API when `credentials push` writes a new one.
+- The services run on `/usr/bin/python3`, the system's own, because launchd
+  has no `PATH` and a Homebrew or MacPorts python moves with every upgrade.
+- Logs are `/var/log/devmachine-connectors.log` and
+  `/var/log/devmachine-connectors-engine.log`. On Linux they are in the
+  journal: `journalctl -u devmachine-connectors -u devmachine-connectors-engine`.
+- A Mac's admin login is not root. The CLI runs the package's commands
+  through `sudo -n`, as it does for every machine package, so that login
+  needs passwordless sudo, which a Mac set up by Devmachine already has.
+- A Mac that sleeps takes the group addresses down with it. Keep it awake.
+- If Tailscale on the Mac is the App Store app, the `tailscale` command has
+  to be on the `PATH` (`/usr/local/bin`, Homebrew's or MacPorts' `bin`), or
+  the sync stops and says Tailscale is missing.
 
 ## The pieces
 
@@ -133,7 +159,7 @@ Three kinds of entry:
 
 - **Sign in and go**, for example Linear, Notion, Sentry, Atlassian, Stripe,
   Cloudflare, Supabase: `connectors add <id>`, then `connectors connect <id>`.
-- **Your own app first**: Slack, Asana, Gmail, Google Calendar and Google
+- **Your own app first**: Slack, Asana, Google Calendar and Google
   Drive only answer an OAuth client you created. `connectors setup show <id>`
   says where to create it and gives the exact redirect URL to register;
   `connectors setup set` stores the client id and secret.
@@ -213,6 +239,16 @@ systemctl disable --now devmachine-connectors devmachine-connectors-engine devma
 rm /etc/systemd/system/devmachine-connectors*
 rm -r /opt/devmachine-connectors /etc/devmachine-connectors /var/lib/devmachine-connectors /etc/devmachine/connectors
 userdel devmachine-connectors
+```
+
+On a Mac, in place of the `systemctl`, the first `rm` and the `userdel` lines:
+
+```
+for name in devmachine.connectors devmachine.connectors.engine devmachine.connectors.token; do
+  sudo launchctl bootout system/$name
+  sudo rm /Library/LaunchDaemons/$name.plist
+done
+sudo dscl . -delete /Users/devmachine-connectors
 ```
 
 The second `rm` deletes every stored account and key. Revoke what the

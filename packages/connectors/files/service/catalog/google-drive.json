@@ -35,7 +35,7 @@
     "In the Google Cloud console, enable drivemcp.googleapis.com and the Google Drive API for a project.",
     "Open Google Auth Platform > Clients > Create client, choose Web application and turn on \"Use this client for an AI-powered agent\".",
     "Add this authorized redirect URI: {redirect_url}",
-    "Copy the Client ID and Client secret and store them as this connection's client_id and client_secret. The same client works for Gmail, Calendar and Drive.",
+    "Copy the Client ID and Client secret and store them as this connection's client_id and client_secret. The same client works for Calendar and Drive.",
     "It asks for read-only access."
   ],
   "docs": "https://developers.google.com/workspace/guides/configure-mcp-servers"
