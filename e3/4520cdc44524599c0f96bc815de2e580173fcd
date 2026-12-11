@@ -1,0 +1,49 @@
+packages/connectors/bin/connectors
+  s_b7f9e2e780479f::t_a597f9710d041c 77,79,100-101
+packages/connectors/defaults/main.yml
+  s_b7f9e2e780479f::t_acb11d9e8e9e9b 18-24,30
+packages/connectors/files/launch/launch
+  s_b7f9e2e780479f::t_83e192feb60a48 1-87
+packages/connectors/package.yml
+  s_b7f9e2e780479f::t_93605419bdee01 4
+packages/connectors/tasks/Darwin.yml
+  s_b7f9e2e780479f::t_5f31b34c9f5f4b 1-77
+packages/connectors/tasks/engine.yml
+  s_b7f9e2e780479f::t_1ac330170df8b9 25,95,110,123,133-135
+packages/connectors/tasks/main.yml
+  s_b7f9e2e780479f::t_086e2f45c36cf8 2-19,50-51,58,67-79,86,107-110
+packages/connectors/tasks/publish.yml
+  s_b7f9e2e780479f::t_b5b73a9d7ecf15 4,13
+packages/connectors/tasks/service.yml
+  s_b7f9e2e780479f::t_d375a6e2b0928e 7,17,40,50-52,61-63
+packages/connectors/tasks/tailnet.yml
+  s_b7f9e2e780479f::t_0ad87bc7cb9598 4
+packages/connectors/templates/devmachine.connectors.engine.plist.j2
+  s_b7f9e2e780479f::t_1e7647b480fd9b 1-51
+packages/connectors/templates/devmachine.connectors.plist.j2
+  s_b7f9e2e780479f::t_bfb0b2da151863 1-52
+packages/connectors/templates/devmachine.connectors.token.plist.j2
+  s_b7f9e2e780479f::t_48686f6ddf60fa 1-22
+packages/connectors/test/test_entrypoint.py
+  s_b7f9e2e780479f::t_f434a7454f58aa 79-103
+packages/connectors/test/test_launch.py
+  s_b7f9e2e780479f::t_90ba3fe6c85862 1-67
+packages/connectors/vars/Darwin.yml
+  s_b7f9e2e780479f::t_b8b8088d54cb6b 1-20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e34520cdc44524599c0f96bc815de2e580173fcd",
+  "prompts": {},
+  "sessions": {
+    "s_b7f9e2e780479f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "07a44eab-1b2c-4d1c-b84c-95d0310ae1e5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araujo <djalma@nossomos.cc>"
+    }
+  }
+}
