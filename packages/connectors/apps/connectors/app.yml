@@ -3,7 +3,7 @@ name: connectors
 title: Connectors
 summary: The accounts your agents use, and the groups that share them.
 icon: point.3.connected.trianglepath.dotted
-rail: true
+sidebar: true
 order: 50
 screen:
   kind: web
