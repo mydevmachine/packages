@@ -1,0 +1,27 @@
+packages/connectors/README.md
+  s_b7f9e2e780479f::t_0e26337e5cbad8 289-297
+packages/connectors/apps/connectors/app.yml
+  s_b7f9e2e780479f::t_d54ac72d9bcf11 18-22,31-36,88,94-96,119-136,151-154,194-195,208-209,211-222
+packages/connectors/bin/connectors
+  s_b7f9e2e780479f::t_2c05c3245b84d6 274-277,358-437,578,657-659,664-665
+packages/connectors/package.yml
+  s_b7f9e2e780479f::t_eb706c7dad4939 82-89
+packages/connectors/test/test_screen.py
+  s_b7f9e2e780479f::t_5f293a396ae9d1 112-113,161,197-246
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0201a9e9c8eaa6f1876116bffe0017e05777feea",
+  "prompts": {},
+  "sessions": {
+    "s_b7f9e2e780479f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "07a44eab-1b2c-4d1c-b84c-95d0310ae1e5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araujo <djalma@nossomos.cc>"
+    }
+  }
+}
