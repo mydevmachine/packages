@@ -1,0 +1,23 @@
+packages/connectors/README.md
+  s_b7f9e2e780479f::t_70de609b6cad74 69-70,73-102,162,244-253
+packages/connectors/files/service/catalog/google-calendar.json
+  s_b7f9e2e780479f::t_95da6bd5d3bd08 39
+packages/connectors/files/service/catalog/google-drive.json
+  s_b7f9e2e780479f::t_e48fd4bdcd74a8 38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "399a455c215435dcfc97508732bbf539a36fbc5f",
+  "prompts": {},
+  "sessions": {
+    "s_b7f9e2e780479f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "07a44eab-1b2c-4d1c-b84c-95d0310ae1e5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araujo <djalma@nossomos.cc>"
+    }
+  }
+}
