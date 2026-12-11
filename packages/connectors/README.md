@@ -17,7 +17,10 @@ devmachine credentials push
 devmachine connectors doctor
 ```
 
-Then, from the CLI or from the Connectors place in the app:
+Then, from the CLI or from the Connectors place in the app. The app draws
+that place itself, from `apps/connectors/app.yml`: every list and button runs
+a command of this package on the machine, so the app needs no address and no
+sign-in of its own.
 
 ```
 devmachine connectors add linear
@@ -145,9 +148,12 @@ writing that one file again.
   `devmachine credentials push` delivers it to `/etc/devmachine/connectors/env`.
   The service picks up a new one by itself. Without a token the API refuses
   every call and says how to deliver one.
-- **The screen** signs in with a code from `devmachine connectors open`, which
-  works once and for five minutes. The browser then holds a session for 30
-  days. The token itself is never typed into a page.
+- **The app's screen** runs the package's commands over the CLI's own
+  connection, like the CLI. It has no sign-in.
+- **The web page**, the same screen for a browser or a phone in your tailnet,
+  signs in with a code from `devmachine connectors open`, which works once
+  and for five minutes. The browser then holds a session for 30 days. The
+  token itself is never typed into a page.
 - **A group's MCP endpoint** takes a key of that group. A key opens one group
   and nothing else, and the admin token does not open any.
 - **The CLI** reaches the machine over SSH, as `devmachine run` does, and
@@ -228,7 +234,7 @@ each problem.
 | `connectors.port` | `7480` | The local port of the Connectors API, and the HTTPS port it is published on. |
 | `connectors.engine_port` | `7481` | The local port of the engine. |
 | `connectors.publish` | `tailnet` | `tailnet` publishes with `tailscale serve`. `none` leaves it on loopback for a proxy of your own, and then needs `base_url`. |
-| `connectors.base_url` | the machine's `ts.net` name and the port | The address clients and sign-in redirects use. `devmachine connectors open` writes it for you, and the app reads it to open the Connectors place. |
+| `connectors.base_url` | the machine's `ts.net` name and the port | The address agents and sign-in redirects use. Set it only with `publish: none`. |
 | `connectors.engine_commit` | the commit this package was written for | The comind-mcp commit the engine is built from. |
 | `connectors.node_version` | `20.20.2` | The Node.js release the engine runs on. |
 
@@ -272,6 +278,23 @@ sudo dscl . -delete /Users/devmachine-connectors
 The second `rm` deletes every stored account and key. Revoke what the
 services granted from each service's own settings too: deleting a token here
 does not tell the provider.
+
+## The screen's commands
+
+`apps/connectors/app.yml` is a `views` screen. Its sources and actions are
+commands of `bin/connectors`, listed under `commands` in `package.yml`:
+
+- Sources print the JSON a list or a form is drawn from: `connectors` (every
+  connector, added or not, with its state), `setup`, `groups`, `keys`,
+  `state`, `setup-fields`, `setup-steps`, `group-fields`, `tools-fields`.
+- Actions read `{"values", "item"}` on their input and print `{"ok", ...}`:
+  `connect`, `setup-set`, `add-custom`, `test`, `refresh`, `rename`, `remove`,
+  `tools-set`, `group-new`, `group-set`, `group-delete`, `agent`,
+  `key-rotate`, `key-revoke`.
+
+Try one from a terminal with `devmachine apps data connectors/connectors
+connectors` and `devmachine apps run connectors/connectors forms.new-group.submit`.
+`test/test_screen.py` runs every one against the real service.
 
 ## Developing it
 

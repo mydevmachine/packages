@@ -53,6 +53,31 @@ credentials:
     env: CONNECTORS_ADMIN_TOKEN
 
 entrypoint: bin/connectors
-commands: [api, status]
+commands:
+  - api
+  - status
+  - connectors
+  - state
+  - setup
+  - setup-fields
+  - setup-steps
+  - groups
+  - keys
+  - group-fields
+  - tools-fields
+  - connect
+  - setup-set
+  - add-custom
+  - test
+  - refresh
+  - rename
+  - remove
+  - tools-set
+  - group-new
+  - group-set
+  - group-delete
+  - agent
+  - key-rotate
+  - key-revoke
 
 apps: apps
