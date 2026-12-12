@@ -1,0 +1,43 @@
+packages/connectors/README.md
+  s_b7f9e2e780479f::t_ff93a4b08ebd33 244-252,288
+packages/connectors/apps/connectors/app.yml
+  s_b7f9e2e780479f::t_53072bd2129049 11-14,32,34,38-41
+packages/connectors/bin/connectors
+  s_b7f9e2e780479f::t_693f3d168c604c 211-213,215-236,485,510-511,516,526-527,574-575,582-583,589,600,606-609,727
+packages/connectors/defaults/main.yml
+  s_b7f9e2e780479f::t_2fb24aa49e1fc7 6
+packages/connectors/files/service/connectors_api/__main__.py
+  s_b7f9e2e780479f::t_db3e4d8319f86c 49,51,53
+packages/connectors/files/service/connectors_api/server.py
+  s_b7f9e2e780479f::t_9c307b05605e12 34-41,49-50
+packages/connectors/files/service/connectors_api/service.py
+  s_b7f9e2e780479f::t_38d7b3cc8f70d9 212-214,252-265,268,273-291,293-299
+packages/connectors/package.yml
+  s_b7f9e2e780479f::t_4950239a0682e9 39-45
+packages/connectors/templates/devmachine-connectors.service.j2
+  s_b7f9e2e780479f::t_4183881824bf5c 18-20
+packages/connectors/templates/devmachine.connectors.plist.j2
+  s_b7f9e2e780479f::t_0597a19d42e9ff 36-39
+packages/connectors/test/test_registry.py
+  s_b7f9e2e780479f::t_05711e8935caa2 205,210-212,219,274,311-314,317,325-326,358,374,378,392-406
+packages/connectors/test/test_screen.py
+  s_b7f9e2e780479f::t_37ec6c3c1ca69d 58,62,248-296
+packages/connectors/test/test_service.py
+  s_b7f9e2e780479f::t_0475724ffd687c 274,286,301
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "de6b98416e7bcbcf08981338003932d8baedebd8",
+  "prompts": {},
+  "sessions": {
+    "s_b7f9e2e780479f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "07a44eab-1b2c-4d1c-b84c-95d0310ae1e5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araujo <djalma@nossomos.cc>"
+    }
+  }
+}
