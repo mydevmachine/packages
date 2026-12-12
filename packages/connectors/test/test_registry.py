@@ -202,21 +202,21 @@ class Connecting(unittest.TestCase):
     def test_the_list_is_ours_first_then_the_registry_by_popularity(self):
         app, _ = make()
         app.add_connection({"name": "mine", "url": "https://mine.example.com/mcp"})
-        rows = app.browse()
+        rows = app.browse()["rows"]
         self.assertEqual([(r["key"], r["origin"]) for r in rows[:6]], [
             ("connection:mine", "custom"), ("catalog:billing", "catalog"), ("catalog:chat", "catalog"),
             ("catalog:tracker", "catalog"), ("registry:curated/mail", "registry"), ("registry:mcp/signin", "registry")])
         self.assertNotIn("registry:mcp/tracker-copy", [r["key"] for r in rows])
-        self.assertEqual({r["origin"] for r in app.browse("registry")}, {"registry"})
-        self.assertEqual([r["key"] for r in app.browse("", "signin")], ["registry:mcp/signin"])
-        self.assertEqual(len(app.browse("catalog")), 3)
+        self.assertEqual({r["origin"] for r in app.browse("registry")["rows"]}, {"registry"})
+        self.assertEqual([r["key"] for r in app.browse("", "signin")["rows"]], ["registry:mcp/signin"])
+        self.assertEqual(len(app.browse("catalog")["rows"]), 3)
 
     def test_a_server_with_no_login_connects_and_is_then_an_installed_registry_row(self):
         app, _ = make(upstream={"open": [("search", None)]})
         row = app.add_connection({"registry": "mcp/open"})
         self.assertEqual((row["name"], row["origin"], row["status"], row["title"], row["tools"]["total"]),
                          ("open", "registry", "connected", "Open", 1))
-        keys = [r["key"] for r in app.browse()]
+        keys = [r["key"] for r in app.browse()["rows"]]
         self.assertIn("connection:open", keys)
         self.assertNotIn("registry:mcp/open", keys)
         with self.assertRaises(ApiError):
@@ -271,7 +271,7 @@ class Connecting(unittest.TestCase):
         view = app.setup_set("mail", {"client_id": "id-1", "client_secret": "s3cr3t"})
         self.assertEqual(view["complete"], True)
         self.assertEqual(app.connection("mail")["status"], "needs_auth")
-        self.assertNotIn("s3cr3t", json.dumps([view, app.browse("installed"), app.store.read()]))
+        self.assertNotIn("s3cr3t", json.dumps([view, app.browse("installed")["rows"], app.store.read()]))
 
     def test_an_api_with_a_key_reads_the_header_and_the_address_from_its_description(self):
         app, engine = make()
@@ -308,10 +308,13 @@ class OnTheScreen(unittest.TestCase):
         result = subprocess.run([sys.executable, self.entrypoint, *args], env=self.env, capture_output=True, text=True,
                                 input=json.dumps({"values": values, "item": {}}))
         self.assertEqual(result.returncode, 0, result.stderr)
-        return json.loads(result.stdout)
+        answer = json.loads(result.stdout)
+        if isinstance(answer, dict) and "ok" in answer:
+            self.extra = {key: answer.pop(key) for key in ("item", "removed", "refresh") if key in answer}
+        return answer
 
     def test_a_registry_row_says_so_and_connects_like_any_other(self):
-        rows = {row["id"]: row for row in self.run_it("connectors")}
+        rows = {row["id"]: row for row in self.run_it("connectors")["items"]}
         row = rows["registry:mcp/open"]
         self.assertEqual((row["shelf"], row["origin"], row["state"], row["installed"], row["setup"]),
                          ("registry", "registry", "available", "false", "false"))
@@ -319,7 +322,8 @@ class OnTheScreen(unittest.TestCase):
         self.assertEqual(self.run_it("state", "registry:mcp/open"), {"id": "registry:mcp/open", "state": "available"})
         self.assertEqual(self.run_it("connect", "registry:mcp/open"), {"ok": True, "message": "Open is connected."})
         self.assertEqual(self.run_it("state", "registry:mcp/open")["state"], "connected")
-        after = {row["id"]: row for row in self.run_it("connectors")}
+        self.assertEqual((self.extra["item"]["id"], self.extra["item"]["state"]), ("registry:mcp/open", "connected"))
+        after = {row["id"]: row for row in self.run_it("connectors")["items"]}
         self.assertEqual((after["connection:open"]["shelf"], after["connection:open"]["installed"]), ("registry", "true"))
         self.assertNotIn("registry:mcp/open", after)
 
@@ -351,7 +355,7 @@ class OnTheScreen(unittest.TestCase):
         failed = self.run_it("registry-refresh")
         self.assertEqual(failed["ok"], False)
         self.assertIn("The copy from before is still in use", failed["message"])
-        self.assertIn("registry:mcp/open", [row["id"] for row in self.run_it("connectors")])
+        self.assertIn("registry:mcp/open", [row["id"] for row in self.run_it("connectors", "--show=registry")["items"]])
 
 
 class ManyRows(unittest.TestCase):
@@ -367,11 +371,11 @@ class ManyRows(unittest.TestCase):
         registry.refresh()
         app = Connectors(engine, catalog, MemoryStore(), BASE, registry=registry)
         started = time.time()
-        rows = app.browse()
+        rows = app.browse()["rows"]
         took = time.time() - started
         self.assertEqual(len(rows), 5003)
         self.assertLess(took, 2.0)
-        self.assertEqual(len(app.browse("", "service 4999")), 1)
+        self.assertEqual(len(app.browse("", "service 4999")["rows"]), 1)
         server = serve(app, "token", "127.0.0.1", 0)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         self.addCleanup(server.server_close)
@@ -385,10 +389,21 @@ class ManyRows(unittest.TestCase):
             started = time.time()
             result = subprocess.run([sys.executable, entrypoint, "connectors"], env=env, capture_output=True, text=True, input="")
             took = time.time() - started
-        printed = json.loads(result.stdout)
-        self.assertEqual((len(printed), printed[3]["shelf"], printed[0]["shelf"]), (5003, "registry", "verified"))
-        self.assertLess(len(result.stdout), 3_500_000)
-        self.assertLess(took, 5.0)
+            printed = json.loads(result.stdout)["items"]
+            self.assertEqual((len(printed), printed[3]["shelf"], printed[0]["shelf"]), (5003, "registry", "verified"))
+            self.assertLess(took, 5.0)
+            pages, seen = [], []
+            for page in (1, 2, 101):
+                started = time.time()
+                result = subprocess.run([sys.executable, entrypoint, "connectors", "--search=service", "--show=registry",
+                                         f"--page={page}", "--limit=50"], env=env, capture_output=True, text=True, input="")
+                pages.append((time.time() - started, len(result.stdout), json.loads(result.stdout)))
+                seen += [row["id"] for row in pages[-1][2]["items"]]
+        self.assertEqual([(len(p[2]["items"]), p[2]["total"], p[2]["more"]) for p in pages],
+                         [(50, 5000, True), (50, 5000, True), (0, 5000, False)])
+        self.assertEqual(len(set(seen)), 100)
+        self.assertEqual(seen[:2], ["registry:mcp/s1066", "registry:mcp/s1163"])
+        self.assertTrue(all(took < 2.0 and size < 60_000 for took, size, _ in pages[:2]), [(p[0], p[1]) for p in pages])
 
 
 if __name__ == "__main__":

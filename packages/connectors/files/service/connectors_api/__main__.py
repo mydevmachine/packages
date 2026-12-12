@@ -46,10 +46,11 @@ def main():
     here = os.path.dirname(os.path.abspath(__file__))
     catalog = Catalog(env.get("CONNECTORS_CATALOG", os.path.join(here, "..", "catalog")))
     base_url = env.get("CONNECTORS_BASE_URL") or f"http://{host}:{port}"
-    registry = Registry(os.path.join(env.get("CONNECTORS_STATE", "."), "registry.json"), list(catalog.entries.values()))
-    app = Connectors(engine, catalog, store, base_url, registry=registry)
+    registry = None
     if env.get("CONNECTORS_REGISTRY", "on") != "off":
+        registry = Registry(os.path.join(env.get("CONNECTORS_STATE", "."), "registry.json"), list(catalog.entries.values()))
         threading.Thread(target=keep_fresh, args=(registry,), daemon=True).start()
+    app = Connectors(engine, catalog, store, base_url, registry=registry)
     server = serve(app, env.get("CONNECTORS_ADMIN_TOKEN", ""), host, int(port))
     print(f"connectors: listening on {host}:{port}, published as {base_url}", flush=True)
     try:

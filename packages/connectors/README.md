@@ -241,6 +241,15 @@ verified ones come first.
   redirect URL to register. An API that signs in (every Google API, for
   one) always needs your own OAuth client, with its id and its secret.
 
+The list is read a page at a time. The screen's `connectors` command takes
+`--search=`, `--show=` (installed, verified, registry or custom), `--page=`
+and `--limit=`, the service narrows and cuts the list, and only the page
+travels: about 30 KB for 50 rows, not the whole list. A button on a row
+answers with that one row, so nothing is read again.
+
+`connectors.registry: false` turns the registry off: nothing is fetched and
+the list is the verified catalog.
+
 The registry's code is MIT. Its data file states no license of its own,
 which is one more reason it is read from its source and not copied here.
 
@@ -276,6 +285,7 @@ each problem.
 | `connectors.engine_port` | `7481` | The local port of the engine. |
 | `connectors.publish` | `tailnet` | `tailnet` publishes with `tailscale serve`. `none` leaves it on loopback for a proxy of your own, and then needs `base_url`. |
 | `connectors.base_url` | the machine's `ts.net` name and the port | The address agents and sign-in redirects use. Set it only with `publish: none`. |
+| `connectors.registry` | `true` | List the public registry beside the verified catalog, fetched once a day. `false` lists the verified catalog alone and fetches nothing. |
 | `connectors.engine_commit` | the commit this package was written for | The comind-mcp commit the engine is built from. |
 | `connectors.node_version` | `20.20.2` | The Node.js release the engine runs on. |
 

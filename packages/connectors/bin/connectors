@@ -208,8 +208,32 @@ def connector_row(row):
     }
 
 
+SHOW = {"": "", "installed": "installed", "verified": "catalog", "catalog": "catalog", "registry": "registry", "custom": "custom"}
+
+
 def src_connectors(args):
-    return [connector_row(row) for row in ask("GET", "/browse")["rows"]]
+    """The list, a page at a time: --search, --show, --page and --limit, each
+    written as one word with its value and each empty for none. The service
+    narrows and cuts it; only the page travels."""
+    asked = {"search": "", "show": "", "page": "", "limit": ""}
+    for word in args:
+        name, found, value = word.partition("=")
+        if not found or name[2:] not in asked or not name.startswith("--"):
+            raise Refused(f"connectors takes --search=, --show=, --page= and --limit=, not {word!r}")
+        asked[name[2:]] = value.strip()
+    if asked["show"] not in SHOW:
+        raise Refused("--show is installed, verified, registry or custom")
+    for name in ("page", "limit"):
+        if asked[name] and not asked[name].isdigit():
+            raise Refused(f"--{name} is a whole number")
+    query = urllib.parse.urlencode({"filter": SHOW[asked["show"]], "q": asked["search"], "page": asked["page"], "limit": asked["limit"]})
+    found = ask("GET", "/browse?" + query)
+    return {"items": [connector_row(row) for row in found["rows"]], "total": found["total"], "more": found["more"]}
+
+
+def row_now(key):
+    """The row as it is now, under the id the screen knows it by."""
+    return dict(connector_row(ask("GET", "/browse/row?key=" + seg(key))), id=key)
 
 
 def connection_of(key, make=False):
@@ -458,7 +482,7 @@ def act_tools_save(args):
     if not body:
         return fine("Nothing was changed.")
     ask("PATCH", f"/connections/{seg(name)}/tools", body)
-    return fine("Saved.")
+    return fine("Saved.", item=row_now(args[0]))
 
 
 def fine(message="", **more):
@@ -483,12 +507,13 @@ def act_connect(args):
     if row["auth"] in ("mcp_oauth", "oauth2"):
         started = ask("POST", f"/connections/{seg(name)}/connect")
         if started.get("url"):
-            return fine("Finish signing in in your browser. This closes by itself when you are sent back.", url=started["url"])
+            return fine("Finish signing in in your browser. This closes by itself when you are sent back.", url=started["url"],
+                        item=row_now(args[0]), refresh=["setup"])
     if row["status"] == "error":
         result = ask("POST", f"/connections/{seg(name)}/test")
         if not result["ok"]:
             return {"ok": False, "message": f"{row['title']} does not answer: {result['message']}"}
-    return fine(f"{row['title']} is connected.")
+    return fine(f"{row['title']} is connected.", item=row_now(args[0]), refresh=["setup", "connections"])
 
 
 def act_setup_set(args):
@@ -498,7 +523,8 @@ def act_setup_set(args):
     if not given:
         return {"ok": False, "message": "Nothing was typed."}
     view = ask("PUT", "/setup/" + seg(name), {"values": given})
-    return fine("Saved." if view["complete"] else "Saved. Some fields are still missing.")
+    return fine("Saved." if view["complete"] else "Saved. Some fields are still missing.", item=row_now(args[0]),
+                refresh=["setup"])
 
 
 def act_add_custom(args):
@@ -545,22 +571,22 @@ def act_add_custom(args):
         where = "name" if "name" in err.message or err.kind == "conflict" else "url" if kind == "mcp" else "spec_url" if kind == "openapi" else "base_url"
         return {"ok": False, "errors": {where: err.message}}
     if row["status"] == "needs_auth":
-        return fine(f"{row['name']} was added. Press Sign in on its row.")
-    return fine(f"{row['name']} is connected, with {row['tools']['total']} tools.")
+        return fine(f"{row['name']} was added. Press Sign in on its row.", refresh=["connectors", "connections"])
+    return fine(f"{row['name']} is connected, with {row['tools']['total']} tools.", refresh=["connectors", "connections"])
 
 
 def act_test(args):
     name = connection_of(args[0])
     result = ask("POST", f"/connections/{seg(name)}/test")
     if not result["ok"]:
-        return {"ok": False, "message": f"{name} does not answer: {result['message']}"}
-    return fine(f"{name} answers: {result['message'] or 'ok'}")
+        return {"ok": False, "message": f"{name} does not answer: {result['message']}", "item": row_now(args[0])}
+    return fine(f"{name} answers: {result['message'] or 'ok'}", item=row_now(args[0]))
 
 
 def act_refresh(args):
     name = connection_of(args[0])
     result = ask("POST", f"/connections/{seg(name)}/refresh")
-    return fine(f"{name} has {result['total']} tools: {result['created']} new, {result['removed']} gone.")
+    return fine(f"{name} has {result['total']} tools: {result['created']} new, {result['removed']} gone.", item=row_now(args[0]))
 
 
 def act_rename(args):
@@ -571,13 +597,16 @@ def act_rename(args):
     except Refused as err:
         by_field(err)
         return {"ok": False, "errors": {"name": err.message}}
-    return fine("Renamed.")
+    return fine("Renamed.", refresh=["connectors", "connections", "setup"])
 
 
 def act_remove(args):
     name = connection_of(args[0])
     ask("DELETE", "/connections/" + seg(name))
-    return fine(f"{name} was removed.")
+    others = ["setup", "groups", "connections"]
+    if args[0].startswith("connection:"):
+        return fine(f"{name} was removed.", removed=args[0], refresh=others)
+    return fine(f"{name} was removed.", item=row_now(args[0]), refresh=others)
 
 
 def act_tools_set(args):
@@ -695,7 +724,7 @@ def screen(name, args):
     """A source that fails says why on its error output and ends in an
     error. An action that fails still answers, with ok false."""
     run, wanted = SOURCES.get(name) or ACTIONS[name]
-    if len(args) != wanted:
+    if name != "connectors" and len(args) != wanted:
         print(f"connectors: {name} takes {wanted} argument(s)", file=sys.stderr)
         return 2
     try:

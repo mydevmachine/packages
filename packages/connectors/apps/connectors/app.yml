@@ -8,7 +8,10 @@ order: 50
 screen:
   kind: views
   sources:
-    connectors: {run: connectors, every: 300s}
+    connectors:
+      run: "connectors --search={list.search} --show={filter.show} --page={list.page} --limit={list.limit}"
+      items: items
+      every: 60s
     setup: {run: setup}
     groups: {run: groups}
     keys: {run: keys}
@@ -26,15 +29,16 @@ screen:
       view: list
       source: connectors
       search: true
+      page_size: 50
       filters:
-        - field: origin
+        - field: show
           title: Show
           style: segmented
           options:
-            - {value: installed, title: Installed, when: "installed == true"}
-            - {value: verified, title: Verified, when: "shelf == verified"}
-            - {value: registry, title: Registry, when: "shelf == registry"}
-            - {value: custom, title: Custom, when: "shelf == custom"}
+            - {value: installed, title: Installed}
+            - {value: verified, title: Verified}
+            - {value: registry, title: Registry}
+            - {value: custom, title: Custom}
       row:
         title: "{name}"
         detail: "{detail}"

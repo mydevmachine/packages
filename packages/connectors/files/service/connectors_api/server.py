@@ -31,6 +31,14 @@ SECURITY = {
 }
 
 
+def number(text):
+    if not text:
+        return 0
+    if not text.isdigit() or int(text) > 100000:
+        raise ApiError("page and limit are whole numbers")
+    return int(text)
+
+
 def routes(app):
     def body_of(request, key=None, default=None):
         body = request.json()
@@ -38,7 +46,8 @@ def routes(app):
 
     return [
         ("GET", "/status", lambda r: app.status()),
-        ("GET", "/browse", lambda r: {"rows": app.browse(r.arg("filter"), r.arg("q"))}),
+        ("GET", "/browse", lambda r: app.browse(r.arg("filter"), r.arg("q"), number(r.arg("page")), number(r.arg("limit")))),
+        ("GET", "/browse/row", lambda r: app.browse_row(r.arg("key"))),
         ("GET", "/registry", lambda r: app.registry_status()),
         ("POST", "/registry/refresh", lambda r: app.registry_refresh()),
         ("GET", "/registry/entry", lambda r: app.registry_preview(r.arg("id"))),

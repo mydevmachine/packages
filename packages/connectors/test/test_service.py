@@ -271,7 +271,7 @@ class Browse(unittest.TestCase):
         self.app.add_connection({"catalog": "billing"})
 
     def rows(self, *args):
-        return [(r["key"], r["state"], r["action"], r["origin"]) for r in self.app.browse(*args)]
+        return [(r["key"], r["state"], r["action"], r["origin"]) for r in self.app.browse(*args)["rows"]]
 
     def test_one_list_holds_what_is_added_then_what_the_catalog_offers(self):
         self.assertEqual(self.rows(), [
@@ -283,7 +283,7 @@ class Browse(unittest.TestCase):
         ])
 
     def test_a_row_carries_what_a_screen_draws_and_what_it_does_next(self):
-        rows = {row["key"]: row for row in self.app.browse()}
+        rows = {row["key"]: row for row in self.app.browse()["rows"]}
         chat = rows["catalog:chat"]
         self.assertEqual((chat["title"], chat["category"], chat["installed"], chat["needs_setup"], chat["connection"]),
                          ("Chat", "Communication", False, True, None))
@@ -298,7 +298,7 @@ class Browse(unittest.TestCase):
         self.assertEqual(len(self.rows("catalog")), 4)
         self.assertEqual([r[0] for r in self.rows("", "communication")], ["catalog:chat"])
         with self.assertRaises(ApiError):
-            self.app.browse("mine")
+            self.app.browse("mine")["rows"]
 
     def test_an_error_names_the_way_to_fix_it(self):
         for name in ("petstore", "billing"):

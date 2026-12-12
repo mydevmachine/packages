@@ -55,10 +55,11 @@ class Screen(unittest.TestCase):
         code, data, err = self.run_it(*args, values=values)
         self.assertEqual(code, 0, err)
         self.assertIsInstance(data["ok"], bool)
+        self.extra = {key: data.pop(key) for key in ("item", "removed", "refresh") if key in data}
         return data
 
     def rows(self):
-        return {row["id"]: row for row in self.source("connectors")}
+        return {row["id"]: row for row in self.source("connectors")["items"]}
 
     def add_pets(self):
         return self.act("add-custom", name="pets", kind="openapi", spec_url="https://pets.example.com/o.json",
@@ -243,6 +244,55 @@ class Screen(unittest.TestCase):
         self.assertEqual(self.act("tools-save", "connection:pets"), {"ok": True, "message": "Nothing was changed."})
         self.app.add_connection({"catalog": "tracker"})
         self.assertEqual(self.source("tools-list", "connection:tracker"), {"fields": []})
+
+    def test_the_list_is_paged_searched_and_filtered_on_the_machine(self):
+        self.add_pets()
+        self.app.add_connection({"catalog": "tracker"})
+        everything = self.source("connectors")
+        self.assertEqual((len(everything["items"]), everything["total"], everything["more"]), (4, 4, False))
+        first = self.source("connectors", "--search=", "--show=", "--page=1", "--limit=3")
+        second = self.source("connectors", "--search=", "--show=", "--page=2", "--limit=3")
+        self.assertEqual(([r["id"] for r in first["items"]], first["total"], first["more"]),
+                         (["connection:pets", "connection:tracker", "catalog:billing"], 4, True))
+        self.assertEqual(([r["id"] for r in second["items"]], second["total"], second["more"]), (["catalog:chat"], 4, False))
+        self.assertEqual(self.source("connectors", "--page=9", "--limit=3"), {"items": [], "total": 4, "more": False})
+        shown = {show: [r["id"] for r in self.source("connectors", "--show=" + show)["items"]]
+                 for show in ("installed", "verified", "custom", "registry")}
+        self.assertEqual(shown, {"installed": ["connection:pets", "connection:tracker"], "custom": ["connection:pets"], "registry": [],
+                                 "verified": ["connection:tracker", "catalog:billing", "catalog:chat"]})
+        for words, ids in (("needs auth", ["connection:tracker"]), ("COMMUNICATION", ["catalog:chat"]), ("verified pay", ["catalog:billing"]),
+                           ("nothing-like-it", [])):
+            found = self.source("connectors", "--search=" + words, "--limit=50", "--page=1")
+            self.assertEqual(([r["id"] for r in found["items"]], found["total"]), (ids, len(ids)), words)
+        for bad in (["--show=mine"], ["--limit=ten"], ["--order=x"], ["pets"]):
+            self.assertEqual(self.run_it("connectors", *bad, raw="")[0], 1, bad)
+
+    def test_an_action_on_a_row_answers_with_that_row_and_reads_nothing_else_again(self):
+        self.act("connect", "catalog:tracker")
+        self.assertEqual((self.extra["item"]["id"], self.extra["item"]["state"], self.extra["item"]["connection"], self.extra["refresh"]),
+                         ("catalog:tracker", "needs_auth", "tracker", ["setup"]))
+        self.assertEqual(sorted(self.extra["item"]), sorted(self.rows()["connection:tracker"]))
+        self.add_pets()
+        self.assertEqual(self.extra, {"refresh": ["connectors", "connections"]})
+        self.act("test", "connection:pets")
+        self.assertEqual((self.extra["item"]["id"], self.extra["item"]["state"], "refresh" in self.extra), ("connection:pets", "connected", False))
+        self.act("tools-save", "connection:pets", on=["listPets"])
+        self.assertEqual(self.extra["item"]["tools"], "1 of 2")
+        self.engine.upstream["pets"].append(("getPet", True))
+        self.act("refresh", "connection:pets")
+        self.assertEqual(self.extra["item"]["tools"], "2 of 3")
+        self.act("connect", "catalog:billing", token="sk_x")
+        self.assertEqual((self.extra["item"]["id"], self.extra["item"]["state"]), ("catalog:billing", "connected"))
+        self.act("setup-set", "connection:billing", token="sk_y")
+        self.assertEqual((self.extra["item"]["state"], self.extra["refresh"]), ("connected", ["setup"]))
+        self.act("rename", "connection:pets", name="petstore")
+        self.assertEqual(self.extra, {"refresh": ["connectors", "connections", "setup"]})
+        self.act("remove", "connection:petstore")
+        self.assertEqual(self.extra, {"removed": "connection:petstore", "refresh": ["setup", "groups", "connections"]})
+        self.act("remove", "catalog:billing")
+        self.assertEqual((self.extra["item"]["id"], self.extra["item"]["state"], self.extra["item"]["installed"]),
+                         ("catalog:billing", "available", "false"))
+        self.assertEqual(self.rows()["catalog:billing"], self.extra["item"])
 
     def test_connect_an_agent_shows_a_key_once_with_the_configuration_that_holds_it(self):
         self.act("group-new", name="work", holds="chosen")

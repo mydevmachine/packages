@@ -33,6 +33,10 @@
     <string>{{ devmachine_connectors_state | e }}</string>
     <key>CONNECTORS_BASE_URL</key>
     <string>{{ devmachine_connectors_public_url | e }}</string>
+{% if not (devmachine_connectors_registry | bool) %}
+    <key>CONNECTORS_REGISTRY</key>
+    <string>off</string>
+{% endif %}
     <key>HOME</key>
     <string>{{ devmachine_connectors_state | e }}</string>
     <key>PATH</key>

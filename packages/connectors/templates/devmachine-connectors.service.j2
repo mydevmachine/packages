@@ -15,6 +15,9 @@ Environment=CONNECTORS_LISTEN=127.0.0.1:{{ devmachine_connectors_port | int }}
 Environment=CONNECTORS_ENGINE_URL=http://127.0.0.1:{{ devmachine_connectors_engine_port | int }}
 Environment=CONNECTORS_STATE={{ devmachine_connectors_state }}
 Environment=CONNECTORS_BASE_URL={{ devmachine_connectors_public_url }}
+{% if not (devmachine_connectors_registry | bool) %}
+Environment=CONNECTORS_REGISTRY=off
+{% endif %}
 Restart=always
 RestartSec=5
 NoNewPrivileges=true

@@ -3,6 +3,7 @@ devmachine_connectors_port: 7480
 devmachine_connectors_engine_port: 7481
 devmachine_connectors_publish: tailnet
 devmachine_connectors_base_url: ""
+devmachine_connectors_registry: true
 devmachine_connectors_engine_commit: 830a0c2c8569aec889b7476fc4ff1468dcdb630b
 devmachine_connectors_node_version: "20.20.2"
 

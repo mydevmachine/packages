@@ -209,12 +209,9 @@ class Connectors:
             "created_at": connection["created_at"],
         }
 
-    def browse(self, show="", text=""):
-        """Everything there is to connect, in one list: what is connected or
-        added, then what the catalog still offers. Each row says its state
-        and the one thing to do next, so a screen joins nothing."""
-        if show and show not in BROWSE:
-            raise ApiError("filter is one of " + ", ".join(BROWSE))
+    def _browse_rows(self):
+        """Every row there is, in the one order every page keeps: what is
+        added, then the verified catalog, then the registry, most used first."""
         rows, taken = [], set()
         for row in self.connections():
             taken.add(row["catalog"])
@@ -252,27 +249,54 @@ class Connectors:
                 "message": "", "tools": {"total": 0, "enabled": 0}, "groups": [],
                 "needs_setup": entry["kind"] == "openapi" or entry["auth"] in ("api_key", "token"),
             })
-        for place, row in enumerate(rows):
-            row["place"] = place
+        def first(pair):
+            place, row = pair
+            if row["origin"] == "registry" and not row["installed"]:
+                return (2, place, "", "")
+            return (0 if row["installed"] else 1, 0, row["title"].lower(), row["connection"] or "")
+
+        return [row for _, row in sorted(enumerate(rows), key=first)]
+
+    def browse(self, show="", text="", page=0, limit=0):
+        """Everything there is to connect, in one list. Each row says its
+        state and the one thing to do next, so a screen joins nothing. The
+        narrowing and the paging happen here: a page is all that travels."""
+        if show and show not in BROWSE:
+            raise ApiError("filter is one of " + ", ".join(BROWSE))
         words = text.lower().split()
         shown = []
-        for row in rows:
-            hay = " ".join([row["connection"] or "", row["title"], row["catalog"] or "", row["category"], row["summary"]]).lower()
+        for row in self._browse_rows():
             if show == "installed" and not row["installed"]:
                 continue
             if show in ("catalog", "custom", "registry") and row["origin"] != show:
                 continue
-            if all(word in hay for word in words):
-                shown.append(row)
-        def first(row):
-            if row["origin"] == "registry" and not row["installed"]:
-                return (2, row["place"], "", "")
-            return (0 if row["installed"] else 1, 0, row["title"].lower(), row["connection"] or "")
+            if words:
+                hay = " ".join([row["connection"] or "", row["title"], row["catalog"] or "", row["category"], row["summary"],
+                                row["state"].replace("_", " "), "verified" if row["origin"] == "catalog" else row["origin"],
+                                " ".join(row["groups"])]).lower()
+                if not all(word in hay for word in words):
+                    continue
+            shown.append(row)
+        total = len(shown)
+        if limit > 0:
+            start = (max(page, 1) - 1) * limit
+            shown = shown[start:start + limit]
+            return {"rows": shown, "total": total, "more": start + len(shown) < total}
+        return {"rows": shown, "total": total, "more": False}
 
-        shown.sort(key=first)
+    def browse_row(self, key):
+        """One row of the list, as it is now. A row keeps answering to the
+        key it had before it was added, so a screen can replace it in place."""
+        rows = self._browse_rows()
+        kind, _, name = str(key).partition(":")
         for row in rows:
-            del row["place"]
-        return shown
+            if row["key"] == key:
+                return row
+        for row in rows:
+            if row["installed"] and ((kind == "catalog" and row["catalog"] == name and row["connection"] == name)
+                                     or (kind == "registry" and row.get("registry") == name)):
+                return row
+        raise ApiError(f"the list has no row {key!r}", 404, "not_found")
 
     def _connection(self, ref):
         for connection in self.engine.connections():

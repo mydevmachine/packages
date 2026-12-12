@@ -36,6 +36,13 @@ variables:
       The address clients and sign-in redirects use. Empty means the
       machine's ts.net name and the port above.
     default: ""
+  registry:
+    summary: >-
+      List the public registry at integrations.sh beside the verified
+      catalog. The service fetches it once a day. false lists the verified
+      catalog alone and fetches nothing.
+    type: boolean
+    default: true
   engine_commit:
     summary: >-
       The comind-mcp commit the engine is built from. The package's patch is
