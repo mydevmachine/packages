@@ -71,7 +71,7 @@ class Screen(unittest.TestCase):
         self.assertEqual(sorted(rows), ["catalog:billing", "catalog:chat", "connection:pets", "connection:tracker"])
         for row in rows.values():
             self.assertEqual(sorted(row), sorted(["id", "name", "connection", "catalog", "detail", "category", "origin",
-                                                  "installed", "state", "status", "setup", "kind", "groups", "tools"]))
+                                                  "installed", "state", "status", "setup", "kind", "groups", "tools", "shelf"]))
             self.assertTrue(all(isinstance(value, str) for value in row.values()), row)
         pets, tracker, chat = rows["connection:pets"], rows["connection:tracker"], rows["catalog:chat"]
         self.assertEqual((pets["state"], pets["installed"], pets["origin"], pets["setup"], pets["detail"]),

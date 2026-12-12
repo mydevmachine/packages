@@ -203,6 +203,47 @@ accepts clients they know: Figma, Vercel, Intercom, Square and CircleCI refuse
 a redirect to a tailnet address. Add them as your own connection with a token
 in a header where the service offers one.
 
+### The registry
+
+54 is what this project checked by hand, and it is not everything. So the
+service also reads the public registry at [integrations.sh](https://integrations.sh):
+about 3,400 more MCP servers and APIs after the duplicates are taken out.
+Nobody here checked them. They are marked `registry` in every list, and the
+verified ones come first.
+
+- **It is fetched, never shipped.** The service reads
+  `https://integrations.sh/api.json` when it starts and its copy is older
+  than a day, and daily after that. The copy is
+  `/var/lib/devmachine-connectors/registry.json`. A machine that is offline,
+  or a site that is down, changes nothing: the last good copy stays, and
+  with no copy the list is the verified catalog alone. A sync never waits on
+  it and cannot fail because of it. `devmachine connectors registry refresh`
+  reads it now.
+- **It is somebody else's text.** A download over 16 MB, one that is not the
+  registry's shape, or one with fewer than 100 usable records is refused
+  whole. From each record only a few fields are kept, cut to length. An
+  address has to be `https://` with no login in it. Nothing in it is ever
+  run or put into a command line. The same holds for an API's own
+  description, read when you add one: only https addresses and plain header
+  names are taken from it.
+- **One row per service.** A verified entry wins over a registry record with
+  the same address, the same host or the same name. Inside the registry, the
+  same address twice keeps the curated record, then the more used one. A
+  service with an MCP server and an API is one row, the MCP server; its
+  setup says the API exists.
+- **MCP servers and OpenAPI descriptions in JSON are taken.** CLIs are not
+  connectors. GraphQL is left out because the engine has no GraphQL source.
+  A description in YAML is left out because the engine reads JSON.
+- **How one signs in is found out when you add it**, since most records do
+  not say. A server is tried without a login, then with the sign-in MCP
+  servers offer by themselves. When the provider refuses a client it does
+  not know, the connection asks for a client id of your own and shows the
+  redirect URL to register. An API that signs in (every Google API, for
+  one) always needs your own OAuth client, with its id and its secret.
+
+The registry's code is MIT. Its data file states no license of its own,
+which is one more reason it is read from its source and not copied here.
+
 ### Adding an entry
 
 ```json
@@ -246,6 +287,7 @@ again: a provider remembers the redirect address it was given.
 | Path | What |
 | --- | --- |
 | `/var/lib/devmachine-connectors/engine/` | The engine's database: connections, stored accounts (encrypted), groups, key hashes. |
+| `/var/lib/devmachine-connectors/registry.json` | The last good copy of the public registry. Safe to delete: it is fetched again. |
 | `/var/lib/devmachine-connectors/state.json` | What the API keeps itself: which catalog entry a connection came from, screen sessions. |
 | `/etc/devmachine-connectors/engine.env` | The engine's own secrets. **Back this up with the database**: one is useless without the other. |
 | `/etc/devmachine/connectors/env` | The admin token, as `credentials push` delivered it. |
@@ -287,11 +329,11 @@ commands of `bin/connectors`, listed under `commands` in `package.yml`:
 - Sources print the JSON a list or a form is drawn from: `connectors` (every
   connector, added or not, with its state), `setup`, `groups`, `keys`,
   `connections`, `state`, `setup-fields`, `setup-steps`, `group-members`,
-  `group-keys`, `member-fields`, `tools-list`.
+  `group-keys`, `member-fields`, `tools-list`, `registry`.
 - Actions read `{"values", "item", "pick"}` on their input and print
   `{"ok", ...}`: `connect`, `setup-set`, `add-custom`, `test`, `refresh`,
   `rename`, `remove`, `tools-save`, `group-new`, `group-all`, `member-set`,
-  `group-delete`, `agent`, `key-rotate`, `key-revoke`.
+  `group-delete`, `agent`, `key-rotate`, `key-revoke`, `registry-refresh`.
 - `group-fields`, `group-set`, `tools-fields` and `tools-set` are what an
   earlier version of the screen ran. They still answer, for an app that has
   not read the new screen yet.

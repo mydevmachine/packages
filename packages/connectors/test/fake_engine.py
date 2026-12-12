@@ -4,7 +4,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "files", "service"))
 
-from connectors_api.engine import Engine, NotFound  # noqa: E402
+from connectors_api.engine import Engine, EngineError, NotFound  # noqa: E402
 
 
 class FakeEngine(Engine):
@@ -25,6 +25,8 @@ class FakeEngine(Engine):
         self.key_rows = {}
         self.healthy = True
         self.signed_in = set()
+        self.wants_sign_in = set()
+        self.refuses_unknown_clients = False
 
     def _id(self, prefix):
         return f"{prefix}{next(self.ids)}"
@@ -68,9 +70,10 @@ class FakeEngine(Engine):
     def test_connection(self, connection_id):
         row = self.sources[connection_id]
         pending = self._pending(connection_id)
-        ok = not pending
+        locked = row["name"] in self.wants_sign_in and connection_id not in self.signed_in
+        ok = not pending and not locked
         row["status"] = "ok" if ok else "error"
-        row["message"] = "reachable" if ok else f"secret {pending[0]} is pending"
+        row["message"] = "reachable" if ok else "401 unauthorized" if locked else f"secret {pending[0]} is pending"
         return {"ok": ok, "message": row["message"]}
 
     def import_tools(self, connection_id):
@@ -110,6 +113,8 @@ class FakeEngine(Engine):
         self.connection(connection_id)
         if connection_id in self.signed_in:
             return {"url": None}
+        if self.refuses_unknown_clients and not self.specs[connection_id]["auth"].get("client_id"):
+            raise EngineError("the provider does not register clients by itself")
         redirect = self.specs[connection_id]["auth"].get("redirect_uri", "")
         return {"url": f"https://provider.example.com/authorize?state={connection_id}&redirect_uri={redirect}"}
 

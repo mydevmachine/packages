@@ -14,6 +14,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -202,6 +203,7 @@ def connector_row(row):
         "detail": detail, "category": row["category"] or "Custom", "origin": row["origin"],
         "installed": "true" if row["installed"] else "false", "state": row["state"], "status": STATE_WORDS[row["state"]],
         "setup": "true" if setup else "false", "kind": row["kind"], "groups": groups,
+        "shelf": {"catalog": "verified", "registry": "registry"}.get(row["origin"], "custom"),
         "tools": f"{row['tools']['enabled']} of {row['tools']['total']}",
     }
 
@@ -216,14 +218,33 @@ def connection_of(key, make=False):
     kind, _, name = key.partition(":")
     if kind == "connection":
         return name
-    if kind != "catalog" or not name:
+    if kind not in ("catalog", "registry") or not name:
         raise Refused(f"{key!r} is not a row of the list")
     for row in ask("GET", "/browse?filter=installed")["rows"]:
-        if row["catalog"] == name and row["connection"] == name:
+        if kind == "catalog" and row["catalog"] == name and row["connection"] == name:
             return name
+        if kind == "registry" and row.get("registry") == name:
+            return row["connection"]
     if not make:
         return ""
-    return ask("POST", "/connections", {"catalog": name})["name"]
+    return ask("POST", "/connections", {kind: name})["name"]
+
+
+def preview(entry_id):
+    return ask("GET", "/registry/entry?id=" + seg(entry_id))
+
+
+def src_registry(args):
+    status = ask("GET", "/registry")
+    return {"id": "registry", "entries": str(status["entries"]), "problem": status["problem"],
+            "fetched": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(status["fetched_at"])) if status["fetched_at"] else "never"}
+
+
+def act_registry_refresh(args):
+    status = ask("POST", "/registry/refresh")
+    if status["problem"]:
+        return {"ok": False, "message": f"The registry was not refreshed: {status['problem']}. The copy from before is still in use."}
+    return fine(f"The registry holds {status['entries']} connectors beside the verified ones.")
 
 
 def src_state(args):
@@ -255,9 +276,9 @@ def src_setup_fields(args):
     added = connection_of(args[0])
     if added:
         return {"fields": setup_fields(ask("GET", "/setup/" + seg(added)))}
-    entry = ask("GET", "/catalog/" + seg(name))
+    entry = preview(name) if kind == "registry" else ask("GET", "/catalog/" + seg(name))
     return {"fields": [{"id": f["name"], "title": f["label"], "type": "secret" if f["secret"] else "text",
-                        "required": bool(f["required"]), "help": f.get("help", "")} for f in entry["setup"]]}
+                        "required": bool(f["required"]), "help": f.get("help", "")} for f in entry.get("setup", entry.get("fields"))]}
 
 
 def src_setup_steps(args):
@@ -267,6 +288,11 @@ def src_setup_steps(args):
     if added:
         view = ask("GET", "/setup/" + seg(added))
         steps, redirect, docs, title = view["instructions"], view["redirect_url"], view["docs"], view["title"]
+    elif kind == "registry":
+        entry = preview(name)
+        steps, docs, title, redirect = entry["instructions"], entry["docs"], entry["title"], entry["redirect_url"]
+        if entry["api"]:
+            steps = steps + [f"It also has an API, described at {entry['api']}. Add that as a connector of your own if you want it."]
     else:
         entry = ask("GET", "/catalog/" + seg(name))
         steps, docs, title = entry["instructions"], entry["docs"], entry["name"]
@@ -656,13 +682,13 @@ SOURCES = {"connectors": (src_connectors, 0), "state": (src_state, 1), "setup": 
            "setup-fields": (src_setup_fields, 1), "setup-steps": (src_setup_steps, 1), "groups": (src_groups, 0),
            "keys": (src_keys, 0), "group-fields": (src_group_fields, 1), "tools-fields": (src_tools_fields, 1),
            "connections": (src_connections, 0), "group-members": (src_group_members, 1), "group-keys": (src_group_keys, 1),
-           "member-fields": (src_member_fields, 2), "tools-list": (src_tools_list, 1)}
+           "member-fields": (src_member_fields, 2), "tools-list": (src_tools_list, 1), "registry": (src_registry, 0)}
 ACTIONS = {"connect": (act_connect, 1), "setup-set": (act_setup_set, 1), "add-custom": (act_add_custom, 0),
            "test": (act_test, 1), "refresh": (act_refresh, 1), "rename": (act_rename, 1), "remove": (act_remove, 1),
            "tools-set": (act_tools_set, 1), "group-new": (act_group_new, 0), "group-set": (act_group_set, 1),
            "group-delete": (act_group_delete, 1), "agent": (act_agent, 1), "key-rotate": (act_key_rotate, 1),
            "key-revoke": (act_key_revoke, 1), "member-set": (act_member_set, 2), "group-all": (act_group_all, 2),
-           "tools-save": (act_tools_save, 1)}
+           "tools-save": (act_tools_save, 1), "registry-refresh": (act_registry_refresh, 0)}
 
 
 def screen(name, args):

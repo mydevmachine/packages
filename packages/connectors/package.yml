@@ -87,5 +87,7 @@ commands:
   - member-set
   - group-all
   - tools-save
+  - registry
+  - registry-refresh
 
 apps: apps

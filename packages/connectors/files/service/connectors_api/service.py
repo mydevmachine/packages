@@ -10,12 +10,13 @@ import urllib.request
 
 from . import VERSION, snippets
 from .engine import EngineError
+from .registry import web_address
 
 NAME = re.compile(r"^[a-z][a-z0-9_-]{0,31}$")
 INTERACTIVE = ("mcp_oauth", "oauth2")
 STATUSES = ("connected", "needs_auth", "needs_configuration", "error")
 MODES = ("all", "read-only")
-BROWSE = ("installed", "catalog", "custom")
+BROWSE = ("installed", "catalog", "custom", "registry")
 READ_METHODS = ("GET", "HEAD", "OPTIONS")
 CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 CODE_SECONDS = 300
@@ -32,7 +33,7 @@ class ApiError(Exception):
 
 
 def fetch_json(url):
-    request = urllib.request.Request(url, headers={"accept": "application/json"})
+    request = urllib.request.Request(url, headers={"accept": "application/json", "user-agent": "devmachine-connectors"})
     with urllib.request.urlopen(request, timeout=30) as response:
         return json.loads(response.read(SPEC_BYTES))
 
@@ -46,13 +47,14 @@ def header_field(header):
 
 
 class Connectors:
-    def __init__(self, engine, catalog, store, base_url, fetch=fetch_json, clock=time.time):
+    def __init__(self, engine, catalog, store, base_url, fetch=fetch_json, clock=time.time, registry=None):
         self.engine = engine
         self.catalog = catalog
         self.store = store
         self.base_url = base_url.rstrip("/")
         self.fetch = fetch
         self.clock = clock
+        self.registry = registry
         self.codes = {}
         self.failed_codes = []
         self.guard = threading.Lock()
@@ -74,6 +76,16 @@ class Connectors:
         for status in STATUSES:
             report[status] = sum(1 for row in rows if row["status"] == status)
         return report
+
+    def registry_status(self):
+        if not self.registry:
+            return {"entries": 0, "fetched_at": 0, "counts": {}, "problem": "this service runs without the registry"}
+        return self.registry.status()
+
+    def registry_refresh(self):
+        if not self.registry:
+            return self.registry_status()
+        return self.registry.refresh()
 
     def catalog_list(self, text="", category=""):
         added = {}
@@ -122,6 +134,8 @@ class Connectors:
         meta.setdefault("values", {})
         meta.setdefault("connected", False)
         meta.setdefault("spec", {})
+        meta.setdefault("registry", None)
+        meta.setdefault("instructions", [])
         return meta
 
     def _change_meta(self, connection_id, mutate):
@@ -181,11 +195,12 @@ class Connectors:
         return {
             "id": connection["id"],
             "name": connection["name"],
-            "title": entry["name"] if entry else connection["name"],
+            "title": entry["name"] if entry else meta.get("title") or connection["name"],
             "icon": (entry or {}).get("icon") or {},
             "kind": connection["kind"],
-            "origin": "catalog" if entry else "custom",
+            "origin": "catalog" if entry else "registry" if meta["registry"] else "custom",
             "catalog": entry["id"] if entry else None,
+            "registry": meta["registry"],
             "auth": meta["auth"],
             "status": status,
             "message": connection["message"] if status in ("error", "connected") else "",
@@ -214,6 +229,7 @@ class Connectors:
                 "title": row["title"], "summary": entry["summary"] if entry else "", "category": entry["category"] if entry else "",
                 "icon": row["icon"], "kind": row["kind"], "origin": row["origin"], "installed": True,
                 "state": state, "action": action, "message": row["message"], "tools": row["tools"], "groups": row["groups"],
+                "registry": row["registry"],
             })
         for entry in self.catalog.search():
             if entry["id"] in taken:
@@ -223,19 +239,40 @@ class Connectors:
                 "title": entry["name"], "summary": entry["summary"], "category": entry["category"],
                 "icon": entry.get("icon") or {}, "kind": entry["kind"], "origin": "catalog", "installed": False,
                 "state": "available", "action": "add", "message": "", "tools": {"total": 0, "enabled": 0}, "groups": [],
-                "needs_setup": bool(entry.get("setup")),
+                "needs_setup": bool(entry.get("setup")), "registry": None,
             })
+        listed = {row.get("registry") for row in rows}
+        for entry in (self.registry.entries if self.registry else []):
+            if entry["id"] in listed:
+                continue
+            rows.append({
+                "key": "registry:" + entry["id"], "connection": None, "id": None, "catalog": None, "registry": entry["id"],
+                "title": entry["name"], "summary": entry["summary"], "category": entry["category"], "icon": {},
+                "kind": entry["kind"], "origin": "registry", "installed": False, "state": "available", "action": "add",
+                "message": "", "tools": {"total": 0, "enabled": 0}, "groups": [],
+                "needs_setup": entry["kind"] == "openapi" or entry["auth"] in ("api_key", "token"),
+            })
+        for place, row in enumerate(rows):
+            row["place"] = place
         words = text.lower().split()
         shown = []
         for row in rows:
             hay = " ".join([row["connection"] or "", row["title"], row["catalog"] or "", row["category"], row["summary"]]).lower()
             if show == "installed" and not row["installed"]:
                 continue
-            if show in ("catalog", "custom") and row["origin"] != show:
+            if show in ("catalog", "custom", "registry") and row["origin"] != show:
                 continue
             if all(word in hay for word in words):
                 shown.append(row)
-        return sorted(shown, key=lambda row: (not row["installed"], row["title"].lower(), row["connection"] or ""))
+        def first(row):
+            if row["origin"] == "registry" and not row["installed"]:
+                return (2, row["place"], "", "")
+            return (0 if row["installed"] else 1, 0, row["title"].lower(), row["connection"] or "")
+
+        shown.sort(key=first)
+        for row in rows:
+            del row["place"]
+        return shown
 
     def _connection(self, ref):
         for connection in self.engine.connections():
@@ -252,6 +289,8 @@ class Connectors:
             raise ApiError("send a JSON object")
         if body.get("catalog"):
             spec, meta = self._from_catalog(body)
+        elif body.get("registry"):
+            spec, meta = self._from_registry(body)
         else:
             spec, meta = self._custom(body)
         if not NAME.match(spec["name"]):
@@ -270,7 +309,7 @@ class Connectors:
             self.engine.delete_connection(connection["id"])
             raise
         self._settle(connection["id"])
-        return self.connection(connection["id"])
+        return self.connection(spec["name"])
 
     def _from_catalog(self, body):
         entry = self.catalog.get(body["catalog"])
@@ -298,6 +337,147 @@ class Connectors:
             spec["auth"]["redirect_uri"] = self.redirect_url
         meta = {"catalog": entry["id"], "auth": auth["type"], "spec": self._spec_facts(spec)}
         return spec, meta
+
+    def _registry_entry(self, entry_id):
+        entry = self.registry.get(entry_id) if self.registry else None
+        if not entry:
+            raise ApiError(f"the registry has no {entry_id!r}: see `devmachine connectors browse --filter registry`", 404, "not_found")
+        return entry
+
+    def _spec_plan(self, entry):
+        """What an API's own description says about where it answers and how
+        it signs in. The description is somebody else's text: only https
+        addresses and plain names are taken from it."""
+        plan = {"base_url": "", "scheme": None}
+        try:
+            document = self.fetch(entry["url"])
+        except (OSError, ValueError):
+            return plan
+        if not isinstance(document, dict):
+            return plan
+        servers = document.get("servers")
+        if isinstance(servers, list) and servers and isinstance(servers[0], dict) and web_address(servers[0].get("url")):
+            plan["base_url"] = servers[0]["url"]
+        elif isinstance(document.get("host"), str) and re.match(r"^[A-Za-z0-9.-]+(:\d+)?$", document["host"]):
+            path = document.get("basePath") if isinstance(document.get("basePath"), str) else ""
+            plan["base_url"] = web_address("https://" + document["host"] + path)
+        components = document.get("components") if isinstance(document.get("components"), dict) else {}
+        schemes = components.get("securitySchemes") or document.get("securityDefinitions") or {}
+        found = {}
+        for scheme in (schemes.values() if isinstance(schemes, dict) else []):
+            if not isinstance(scheme, dict):
+                continue
+            kind = scheme.get("type")
+            if kind == "oauth2":
+                flows = scheme.get("flows") if isinstance(scheme.get("flows"), dict) else {}
+                flow = flows.get("authorizationCode") if isinstance(flows.get("authorizationCode"), dict) else scheme
+                authorize, token = web_address(flow.get("authorizationUrl")), web_address(flow.get("tokenUrl"))
+                if authorize and token:
+                    scopes = [x for x in (flow.get("scopes") or {}) if isinstance(x, str) and not any(c.isspace() for c in x)]
+                    found.setdefault("oauth2", {"authorize_url": authorize, "token_url": token, "scopes": scopes[:30]})
+            elif kind == "apiKey" and scheme.get("in") == "header" and re.match(r"^[A-Za-z][A-Za-z0-9-]{0,63}$", str(scheme.get("name"))):
+                found.setdefault("header", {"header": scheme["name"], "prefix": ""})
+            elif kind == "http" and str(scheme.get("scheme")).lower() == "bearer":
+                found.setdefault("header", {"header": "Authorization", "prefix": "Bearer"})
+        for kind in ("oauth2", "header"):
+            if kind in found:
+                plan["scheme"] = dict(found[kind], type=kind)
+                break
+        return plan
+
+    def _registry_plan(self, entry):
+        """How a registry entry connects: the fields to ask for, the steps to
+        show, and the connection to make."""
+        spec = {"kind": entry["kind"], "headers": {}}
+        fields, steps, auth = [], [], "none"
+        key = {"name": "api_key", "label": "API key or token", "secret": True, "required": True,
+               "help": "Made in the service's own settings. It is kept as a secret on the machine."}
+        if entry["kind"] == "mcp":
+            spec["url"] = entry["url"]
+            if entry["auth"] in ("api_key", "token"):
+                auth, fields = "bearer", [key]
+                spec["headers"][entry["header"] or "Authorization"] = (
+                    ((entry["prefix"] or ("" if entry["header"] else "Bearer")) + " ").lstrip() + self.engine.secret_ref("API_KEY"))
+            elif entry["auth"] == "oauth":
+                auth = "mcp_oauth"
+            elif entry["auth"] != "none":
+                auth = "probe"
+        else:
+            plan = self._spec_plan(entry)
+            spec["spec_url"] = entry["url"]
+            if plan["base_url"]:
+                spec["base_url"] = plan["base_url"]
+            scheme = plan["scheme"] or ({"type": "header", "header": entry["header"] or "Authorization",
+                                         "prefix": entry["prefix"] or ("" if entry["header"] else "Bearer")}
+                                        if entry["auth"] in ("api_key", "token") else None)
+            if scheme and scheme["type"] == "oauth2":
+                auth = "oauth2"
+                fields = [{"name": "client_id", "label": "Client ID", "secret": False, "required": True},
+                          {"name": "client_secret", "label": "Client secret", "secret": True, "required": True}]
+                spec["auth"] = {"type": "oauth2", "authorize_url": scheme["authorize_url"], "token_url": scheme["token_url"],
+                                "scopes": entry["scopes"] or scheme["scopes"], "redirect_uri": self.redirect_url,
+                                "client_id": self.engine.secret_ref("CLIENT_ID"), "client_secret": self.engine.secret_ref("CLIENT_SECRET")}
+                steps = [f"{entry['name']} signs in with an OAuth client of your own. Create one in its developer settings.",
+                         "Register this redirect URL on that client: {redirect_url}",
+                         "Store the Client ID and the Client secret as this connection's client_id and client_secret."]
+            elif scheme:
+                auth, fields = "bearer", [key]
+                spec["headers"][scheme["header"]] = (scheme["prefix"] + " ").lstrip() + self.engine.secret_ref("API_KEY")
+        if auth == "mcp_oauth":
+            spec["auth"] = {"type": "mcp_oauth", "scopes": [], "redirect_uri": self.redirect_url}
+        return spec, fields, steps, auth
+
+    def registry_preview(self, entry_id):
+        entry = self._registry_entry(entry_id)
+        _, fields, steps, auth = self._registry_plan(entry)
+        return {"id": entry["id"], "title": entry["name"], "kind": entry["kind"], "docs": entry["docs"], "url": entry["url"],
+                "auth": auth, "api": entry.get("api", ""), "fields": [dict(self._field(f), set=False) for f in fields],
+                "instructions": [line.replace("{redirect_url}", self.redirect_url) for line in steps],
+                "redirect_url": self.redirect_url if auth == "oauth2" else ""}
+
+    def _from_registry(self, body):
+        entry = self._registry_entry(body["registry"])
+        spec, fields, steps, auth = self._registry_plan(entry)
+        short = re.sub(r"[^a-z0-9]+", "-", entry["id"].split("/")[-1].lower()).strip("-")
+        short = re.sub(r"-(mcp|openapi)$", "", short)[:32].strip("-")
+        spec["name"] = body.get("name") or (short if NAME.match(short) else "r-" + short[:30])
+        meta = {"catalog": None, "registry": entry["id"], "title": entry["name"], "docs": entry["docs"],
+                "auth": "none" if auth == "probe" else auth, "probe": auth == "probe", "fields": fields,
+                "instructions": steps, "spec": self._spec_facts(spec), "build": spec}
+        return spec, meta
+
+    def _rebuild(self, connection, change):
+        """Makes a connection again with another way to sign in. The engine
+        fixes that when a connection is made, so the old one is replaced."""
+        meta = self._meta(connection["id"])
+        spec = dict(meta["build"], name=connection["name"])
+        change(spec, meta)
+        meta["build"] = spec
+        self.engine.delete_connection(connection["id"])
+        made = self.engine.create_connection(spec)
+        for field in meta["fields"]:
+            self.engine.declare_secret(made["id"], secret_name(field["name"]))
+
+        def move(data):
+            data["connections"].pop(connection["id"], None)
+            data["connections"][made["id"]] = dict(meta, set=[], values={}, connected=False)
+
+        self.store.change(move)
+        return made
+
+    def _ask_for_a_client(self, connection):
+        def change(spec, meta):
+            spec["auth"] = {"type": "mcp_oauth", "scopes": [], "redirect_uri": self.redirect_url,
+                            "client_id": self.engine.secret_ref("CLIENT_ID")}
+            meta["auth"] = "mcp_oauth"
+            meta["fields"] = [{"name": "client_id", "label": "Client ID", "secret": False, "required": True}]
+            meta["instructions"] = [
+                f"{meta.get('title') or connection['name']} does not take a sign-in from a client it does not know.",
+                "Create an OAuth client in its developer settings, as a public client with PKCE where it asks.",
+                "Register this redirect URL on that client: {redirect_url}",
+                "Store its Client ID as this connection's client_id, then sign in again."]
+
+        return self._rebuild(connection, change)
 
     def _custom(self, body):
         kind = body.get("kind")
@@ -398,6 +578,12 @@ class Connectors:
             result = self.engine.test_connection(connection_id)
             if result["ok"]:
                 self._bring_tools(connection_id)
+            elif meta.get("probe"):
+                def change(spec, kept):
+                    spec["auth"] = {"type": "mcp_oauth", "scopes": [], "redirect_uri": self.redirect_url}
+                    kept["auth"], kept["probe"] = "mcp_oauth", False
+
+                self._rebuild(self.engine.connection(connection_id), change)
             return result
         except EngineError as err:
             return {"ok": False, "message": err.message}
@@ -454,7 +640,14 @@ class Connectors:
             raise ApiError(f"{connection['name']} does not sign in through a browser: give it its values with setup", 409, "not_interactive")
         if self._missing(meta):
             raise ApiError(f"{connection['name']} needs configuration first: " + ", ".join(self._missing(meta)), 409, "needs_configuration")
-        url = self.engine.oauth_start(connection["id"])["url"]
+        try:
+            url = self.engine.oauth_start(connection["id"])["url"]
+        except EngineError as err:
+            if not meta["registry"] or meta["auth"] != "mcp_oauth" or meta["fields"]:
+                raise
+            self._ask_for_a_client(connection)
+            raise ApiError(f"{connection['name']} did not accept a sign-in from here ({err.message}). It needs an OAuth "
+                           "client of your own: its setup says what to create", 409, "needs_configuration")
         if not url:
             self._connected(connection["id"])
             return {"connected": True, "url": None, "redirect_url": self.redirect_url}
@@ -521,11 +714,11 @@ class Connectors:
         return {
             "connection": connection["name"],
             "id": connection["id"],
-            "title": entry["name"] if entry else connection["name"],
+            "title": entry["name"] if entry else meta.get("title") or connection["name"],
             "icon": (entry or {}).get("icon") or {},
             "catalog": entry["id"] if entry else None,
-            "docs": (entry or {}).get("docs", ""),
-            "instructions": self._instructions(entry) if entry else [],
+            "docs": (entry or {}).get("docs", "") or meta.get("docs", ""),
+            "instructions": self._instructions(entry) if entry else self._instructions({"instructions": meta["instructions"]}),
             "redirect_url": self.redirect_url if meta["auth"] in INTERACTIVE else "",
             "fields": fields,
             "complete": not self._missing(meta),

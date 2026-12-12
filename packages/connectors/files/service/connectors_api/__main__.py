@@ -1,9 +1,12 @@
 import os
 import secrets
 import sys
+import threading
+import time
 
 from .catalog import Catalog
 from .comind import ComindEngine
+from .registry import Registry
 from .server import serve
 from .service import Connectors
 from .store import Store
@@ -21,6 +24,17 @@ def engine_account(store):
     return account
 
 
+def keep_fresh(registry):
+    """Fetches the registry when the copy here is older than a day, at start
+    and then daily. A machine that is offline keeps what it has."""
+    while True:
+        if registry.stale():
+            status = registry.refresh()
+            if status["problem"]:
+                print(f"connectors: the registry was not refreshed: {status['problem']}", flush=True)
+        time.sleep(3600)
+
+
 def main():
     env = os.environ
     host, _, port = env.get("CONNECTORS_LISTEN", "127.0.0.1:7480").rpartition(":")
@@ -32,7 +46,10 @@ def main():
     here = os.path.dirname(os.path.abspath(__file__))
     catalog = Catalog(env.get("CONNECTORS_CATALOG", os.path.join(here, "..", "catalog")))
     base_url = env.get("CONNECTORS_BASE_URL") or f"http://{host}:{port}"
-    app = Connectors(engine, catalog, store, base_url)
+    registry = Registry(os.path.join(env.get("CONNECTORS_STATE", "."), "registry.json"), list(catalog.entries.values()))
+    app = Connectors(engine, catalog, store, base_url, registry=registry)
+    if env.get("CONNECTORS_REGISTRY", "on") != "off":
+        threading.Thread(target=keep_fresh, args=(registry,), daemon=True).start()
     server = serve(app, env.get("CONNECTORS_ADMIN_TOKEN", ""), host, int(port))
     print(f"connectors: listening on {host}:{port}, published as {base_url}", flush=True)
     try:

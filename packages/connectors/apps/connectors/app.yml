@@ -8,7 +8,7 @@ order: 50
 screen:
   kind: views
   sources:
-    connectors: {run: connectors, every: 60s}
+    connectors: {run: connectors, every: 300s}
     setup: {run: setup}
     groups: {run: groups}
     keys: {run: keys}
@@ -32,8 +32,9 @@ screen:
           style: segmented
           options:
             - {value: installed, title: Installed, when: "installed == true"}
-            - {value: catalog, title: Catalog, when: "origin == catalog"}
-            - {value: custom, title: Custom, when: "origin == custom"}
+            - {value: verified, title: Verified, when: "shelf == verified"}
+            - {value: registry, title: Registry, when: "shelf == registry"}
+            - {value: custom, title: Custom, when: "shelf == custom"}
       row:
         title: "{name}"
         detail: "{detail}"
@@ -41,7 +42,7 @@ screen:
           - text: "{status}"
             when: "installed == true"
             tones: {connected: ok, needs sign-in: info, needs configuration: warn, error: bad}
-          - "{origin}"
+          - {text: "{shelf}", tones: {verified: ok}}
       empty: {title: No connectors, detail: Nothing matches what you typed.}
       actions:
         primary: {title: Add custom, icon: plus, open: add-custom}
