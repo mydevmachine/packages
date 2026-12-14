@@ -1,0 +1,17 @@
+{
+  "id": "cloudflare-containers",
+  "name": "Cloudflare Containers",
+  "category": "Cloud",
+  "summary": "A sandbox container to run code in.",
+  "icon": {
+    "text": "Cc",
+    "color": "#F38020"
+  },
+  "kind": "mcp",
+  "url": "https://containers.mcp.cloudflare.com/mcp",
+  "transport": "http",
+  "auth": {
+    "type": "mcp_oauth"
+  },
+  "docs": "https://developers.cloudflare.com/agents/model-context-protocol/cloudflare/servers-for-cloudflare/"
+}

@@ -1,0 +1,59 @@
+---
+# The public door is off unless a host is set. Then Caddy, which the machine
+# already runs for its other sites, sends that one host to a port that only
+# answers what a client outside the tailnet needs.
+- name: Look for Caddy's folder of sites
+  ansible.builtin.stat:
+    path: "{{ devmachine_connectors_caddy_sites }}"
+  register: devmachine_connectors_sites
+  when: devmachine_connectors_public_host | length > 0
+
+- name: Stop when there is no Caddy to publish through
+  ansible.builtin.fail:
+    msg: >-
+      connectors.public_host is set, and this machine has no
+      {{ devmachine_connectors_caddy_sites }}: add the caddy package to the
+      machine and sync again, or clear connectors.public_host.
+  when:
+    - devmachine_connectors_public_host | length > 0
+    - not devmachine_connectors_sites.stat.exists
+    - not ansible_check_mode
+
+- name: Publish the public host through Caddy
+  ansible.builtin.template:
+    src: connectors.caddy.j2
+    dest: "{{ devmachine_connectors_caddy_sites }}/connectors.caddy"
+    owner: root
+    group: "{{ devmachine_connectors_root_group }}"
+    mode: "0644"
+  register: devmachine_connectors_site
+  when:
+    - devmachine_connectors_public_host | length > 0
+    - devmachine_connectors_sites.stat.exists
+
+- name: Take the public host away
+  ansible.builtin.file:
+    path: "{{ devmachine_connectors_caddy_sites }}/connectors.caddy"
+    state: absent
+  register: devmachine_connectors_unpublished
+  when: devmachine_connectors_public_host | length == 0
+
+- name: Make Caddy read its sites again
+  ansible.builtin.systemd:
+    name: caddy
+    state: reloaded
+  when:
+    - not ansible_check_mode
+    - ansible_facts['system'] == 'Linux'
+    - devmachine_connectors_site is changed or devmachine_connectors_unpublished is changed
+
+- name: Make Caddy read its sites again, on macOS
+  ansible.builtin.command:
+    argv: [caddy, reload, --config, /etc/caddy/Caddyfile]
+  environment: "{{ devmachine_connectors_tool_env }}"
+  become: true
+  changed_when: true
+  when:
+    - not ansible_check_mode
+    - ansible_facts['system'] == 'Darwin'
+    - devmachine_connectors_site is changed or devmachine_connectors_unpublished is changed

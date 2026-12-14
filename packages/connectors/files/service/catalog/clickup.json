@@ -1,0 +1,17 @@
+{
+  "id": "clickup",
+  "name": "ClickUp",
+  "category": "Project management",
+  "summary": "Tasks, lists and docs in ClickUp.",
+  "icon": {
+    "text": "Cl",
+    "color": "#7B68EE"
+  },
+  "kind": "mcp",
+  "url": "https://mcp.clickup.com/mcp",
+  "transport": "http",
+  "auth": {
+    "type": "mcp_oauth"
+  },
+  "docs": "https://developer.clickup.com/docs/connect-an-ai-assistant-to-clickups-mcp-server"
+}

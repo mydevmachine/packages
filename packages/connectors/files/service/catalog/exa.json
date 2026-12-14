@@ -1,0 +1,17 @@
+{
+  "id": "exa",
+  "name": "Exa",
+  "category": "Search",
+  "summary": "Web search and code context through Exa.",
+  "icon": {
+    "text": "Ex",
+    "color": "#1F40ED"
+  },
+  "kind": "mcp",
+  "url": "https://mcp.exa.ai/mcp",
+  "transport": "http",
+  "auth": {
+    "type": "none"
+  },
+  "docs": "https://exa.ai/docs/get-started/exa-mcp"
+}

@@ -1,0 +1,17 @@
+{
+  "id": "cloudflare-autorag",
+  "name": "Cloudflare AutoRAG",
+  "category": "Cloud",
+  "summary": "Search the documents of an AutoRAG.",
+  "icon": {
+    "text": "Ca",
+    "color": "#F38020"
+  },
+  "kind": "mcp",
+  "url": "https://autorag.mcp.cloudflare.com/mcp",
+  "transport": "http",
+  "auth": {
+    "type": "mcp_oauth"
+  },
+  "docs": "https://developers.cloudflare.com/agents/model-context-protocol/cloudflare/servers-for-cloudflare/"
+}

@@ -1,0 +1,17 @@
+{
+  "id": "zapier",
+  "name": "Zapier",
+  "category": "Automation",
+  "summary": "The actions you allowed in Zapier, across its apps.",
+  "icon": {
+    "text": "Za",
+    "color": "#FF4F00"
+  },
+  "kind": "mcp",
+  "url": "https://mcp.zapier.com/api/v1/connect",
+  "transport": "http",
+  "auth": {
+    "type": "mcp_oauth"
+  },
+  "docs": "https://docs.zapier.com/mcp/get-started/quickstart"
+}

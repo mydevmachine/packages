@@ -1,0 +1,17 @@
+{
+  "id": "paypal",
+  "name": "PayPal",
+  "category": "Payments",
+  "summary": "Invoices, orders and transactions in PayPal.",
+  "icon": {
+    "text": "Pa",
+    "color": "#003087"
+  },
+  "kind": "mcp",
+  "url": "https://mcp.paypal.com/mcp",
+  "transport": "http",
+  "auth": {
+    "type": "mcp_oauth"
+  },
+  "docs": "https://developer.paypal.com/ai-tools/mcp-server"
+}

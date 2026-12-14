@@ -1,0 +1,17 @@
+{
+  "id": "cloudflare-logs",
+  "name": "Cloudflare Logpush",
+  "category": "Cloud",
+  "summary": "Logpush jobs and their health.",
+  "icon": {
+    "text": "Cl",
+    "color": "#F38020"
+  },
+  "kind": "mcp",
+  "url": "https://logs.mcp.cloudflare.com/mcp",
+  "transport": "http",
+  "auth": {
+    "type": "mcp_oauth"
+  },
+  "docs": "https://developers.cloudflare.com/agents/model-context-protocol/cloudflare/servers-for-cloudflare/"
+}

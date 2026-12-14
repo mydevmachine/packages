@@ -1,0 +1,17 @@
+{
+  "id": "granola",
+  "name": "Granola",
+  "category": "Notes",
+  "summary": "Meeting notes and transcripts in Granola.",
+  "icon": {
+    "text": "Gr",
+    "color": "#4F6F52"
+  },
+  "kind": "mcp",
+  "url": "https://mcp.granola.ai/mcp",
+  "transport": "http",
+  "auth": {
+    "type": "mcp_oauth"
+  },
+  "docs": "https://docs.granola.ai/help-center/sharing/integrations/mcp"
+}

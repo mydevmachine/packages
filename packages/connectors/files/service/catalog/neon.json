@@ -1,0 +1,17 @@
+{
+  "id": "neon",
+  "name": "Neon",
+  "category": "Databases",
+  "summary": "Postgres projects, branches and queries on Neon.",
+  "icon": {
+    "text": "Ne",
+    "color": "#00AD7C"
+  },
+  "kind": "mcp",
+  "url": "https://mcp.neon.tech/mcp",
+  "transport": "http",
+  "auth": {
+    "type": "mcp_oauth"
+  },
+  "docs": "https://neon.com/docs/ai/neon-mcp-server"
+}

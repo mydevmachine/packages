@@ -1,0 +1,17 @@
+{
+  "id": "supabase",
+  "name": "Supabase",
+  "category": "Databases",
+  "summary": "Projects, tables and logs on Supabase.",
+  "icon": {
+    "text": "Su",
+    "color": "#249361"
+  },
+  "kind": "mcp",
+  "url": "https://mcp.supabase.com/mcp",
+  "transport": "http",
+  "auth": {
+    "type": "mcp_oauth"
+  },
+  "docs": "https://supabase.com/docs/guides/ai-tools/mcp"
+}

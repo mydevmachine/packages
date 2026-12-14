@@ -1,0 +1,17 @@
+{
+  "id": "netlify",
+  "name": "Netlify",
+  "category": "Cloud",
+  "summary": "Sites, deploys and settings on Netlify.",
+  "icon": {
+    "text": "Ne",
+    "color": "#05BDBA"
+  },
+  "kind": "mcp",
+  "url": "https://netlify-mcp.netlify.app/mcp",
+  "transport": "http",
+  "auth": {
+    "type": "mcp_oauth"
+  },
+  "docs": "https://docs.netlify.com/build/build-with-ai/agent-setup-guides/agent-setup-overview/#mcp-server-support"
+}

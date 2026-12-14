@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Starts one of the Connectors services under launchd.
+
+launchd has no file to read a service's secrets from, and the files that hold
+them are root's alone. So launchd starts this as root: it reads the files
+into the environment, gives up root for the service's own account, and
+becomes the service.
+
+launch --user <account> [--env-file <file>]... [--optional-env-file <file>]... -- <command>...
+"""
+import grp
+import os
+import pwd
+import sys
+
+
+def read_env(text):
+    """The values of a file written as NAME=value lines, as systemd and a
+    shell both read it: a comment is skipped, and single quotes are taken off."""
+    values = {}
+    for line in text.splitlines():
+        line = line.strip()
+        name, found, value = line.partition("=")
+        if not found or not name or line.startswith("#") or not name.replace("_", "").isalnum():
+            continue
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] == "'":
+            value = value[1:-1].replace("'\\''", "'")
+        elif len(value) >= 2 and value[0] == value[-1] == '"':
+            value = value[1:-1]
+        values[name] = value
+    return values
+
+
+def parse(argv):
+    user, files, optional = "", [], []
+    words = list(argv)
+    while words:
+        word = words.pop(0)
+        if word == "--":
+            return user, files, optional, words
+        if word in ("--user", "--env-file", "--optional-env-file") and words:
+            value = words.pop(0)
+            if word == "--user":
+                user = value
+            elif word == "--env-file":
+                files.append(value)
+            else:
+                optional.append(value)
+            continue
+        break
+    return user, files, optional, []
+
+
+def become(user):
+    account = pwd.getpwnam(user)
+    if os.getuid() == account.pw_uid:
+        return
+    os.setgroups([group.gr_gid for group in grp.getgrall() if user in group.gr_mem])
+    os.setgid(account.pw_gid)
+    os.setuid(account.pw_uid)
+
+
+def main(argv):
+    user, files, optional, command = parse(argv[1:])
+    if not user or not command:
+        print(__doc__.strip(), file=sys.stderr)
+        return 2
+    for path in files + optional:
+        try:
+            with open(path, encoding="utf-8") as handle:
+                os.environ.update(read_env(handle.read()))
+        except OSError as err:
+            if path in files:
+                print(f"launch: {path} cannot be read: {err}", file=sys.stderr)
+                return 1
+    try:
+        become(user)
+    except (KeyError, OSError) as err:
+        print(f"launch: cannot run as {user}: {err}", file=sys.stderr)
+        return 1
+    os.execvp(command[0], command)
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

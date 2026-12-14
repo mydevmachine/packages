@@ -1,0 +1,17 @@
+{
+  "id": "sentry",
+  "name": "Sentry",
+  "category": "Observability",
+  "summary": "Issues, events and releases in Sentry.",
+  "icon": {
+    "text": "Se",
+    "color": "#362D59"
+  },
+  "kind": "mcp",
+  "url": "https://mcp.sentry.dev/mcp",
+  "transport": "http",
+  "auth": {
+    "type": "mcp_oauth"
+  },
+  "docs": "https://mcp.sentry.dev/"
+}

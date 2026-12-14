@@ -1,0 +1,17 @@
+{
+  "id": "context7",
+  "name": "Context7",
+  "category": "Documents",
+  "summary": "Up-to-date documentation of libraries and frameworks.",
+  "icon": {
+    "text": "Co",
+    "color": "#059669"
+  },
+  "kind": "mcp",
+  "url": "https://mcp.context7.com/mcp",
+  "transport": "http",
+  "auth": {
+    "type": "none"
+  },
+  "docs": "https://context7.com/docs/overview"
+}

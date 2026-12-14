@@ -1,0 +1,42 @@
+{
+  "id": "google-drive",
+  "name": "Google Drive",
+  "category": "Google Workspace",
+  "summary": "Search and read the files of a Google Drive.",
+  "icon": {
+    "text": "Gd",
+    "color": "#1FA463"
+  },
+  "kind": "mcp",
+  "url": "https://drivemcp.googleapis.com/mcp/v1",
+  "transport": "http",
+  "auth": {
+    "type": "oauth2",
+    "authorize_url": "https://accounts.google.com/o/oauth2/v2/auth",
+    "token_url": "https://oauth2.googleapis.com/token",
+    "scopes": [
+      "https://www.googleapis.com/auth/drive.readonly"
+    ]
+  },
+  "setup": [
+    {
+      "name": "client_id",
+      "label": "Client ID",
+      "secret": false
+    },
+    {
+      "name": "client_secret",
+      "label": "Client secret",
+      "secret": true
+    }
+  ],
+  "instructions": [
+    "Google's MCP servers only answer an OAuth client of your own, so make one first.",
+    "In the Google Cloud console, enable drivemcp.googleapis.com and the Google Drive API for a project.",
+    "Open Google Auth Platform > Clients > Create client, choose Web application and turn on \"Use this client for an AI-powered agent\".",
+    "Add this authorized redirect URI: {redirect_url}",
+    "Copy the Client ID and Client secret and store them as this connection's client_id and client_secret. The same client works for Calendar and Drive.",
+    "It asks for read-only access."
+  ],
+  "docs": "https://developers.google.com/workspace/guides/configure-mcp-servers"
+}
