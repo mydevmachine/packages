@@ -38,11 +38,11 @@
     msg: "WARNING: connectors will not install as things are. {{ devmachine_connectors_tailnet_problem }}"
   when:
     - ansible_check_mode
-    - devmachine_connectors_tailnet_problem | length > 0
+    - (devmachine_connectors_tailnet_problem | default('', true)) | length > 0
 
 - name: Stop before installing anything
   ansible.builtin.fail:
     msg: "connectors was not installed. {{ devmachine_connectors_tailnet_problem }}"
   when:
     - not ansible_check_mode
-    - devmachine_connectors_tailnet_problem | length > 0
+    - (devmachine_connectors_tailnet_problem | default('', true)) | length > 0
