@@ -1,0 +1,58 @@
+packages/connectors/files/service/connectors_api/oauth.py
+  s_b7f9e2e780479f::t_a12c0fa37f12a4 1-252
+  s_b7f9e2e780479f::t_91317823b549f8 253-267
+packages/connectors/README.md
+  s_b7f9e2e780479f::t_27189810f3a8fa 55-94,328-329,388-389
+packages/connectors/apps/connectors/app.yml
+  s_b7f9e2e780479f::t_19d63b74045a4d 102-111,137-138,153-154,244
+packages/connectors/bin/connectors
+  s_b7f9e2e780479f::t_c4e49f19e015d6 347-348,667-678,685-689,738-739
+packages/connectors/defaults/main.yml
+  s_b7f9e2e780479f::t_f5bea26575af22 7-9
+packages/connectors/files/service/connectors_api/__main__.py
+  s_b7f9e2e780479f::t_b1b0d5532e209a 10-11,55-68
+packages/connectors/files/service/connectors_api/comind.py
+  s_b7f9e2e780479f::t_501a93c7615332 228-242
+packages/connectors/files/service/connectors_api/engine.py
+  s_b7f9e2e780479f::t_349e5dc827c89b 115-118
+packages/connectors/files/service/connectors_api/server.py
+  s_b7f9e2e780479f::t_7dc2fdd76b2a5b 14,79-80,339-563
+packages/connectors/files/service/connectors_api/service.py
+  s_b7f9e2e780479f::t_b6e5d5ff93dc5c 58-59,70,786-814,822,842-843,882-883,1019-1020,1029
+packages/connectors/files/service/connectors_api/store.py
+  s_b7f9e2e780479f::t_145069809fdb8c 12,42
+packages/connectors/package.yml
+  s_b7f9e2e780479f::t_3670c3cd46a08b 39-50,111-112
+packages/connectors/tasks/main.yml
+  s_b7f9e2e780479f::t_b99998fb5b28c0 32-34,39-40,120-122
+packages/connectors/tasks/public.yml
+  s_b7f9e2e780479f::t_72f2050ac84185 1-59
+packages/connectors/templates/connectors.caddy.j2
+  s_b7f9e2e780479f::t_821deca28c9e86 1-14
+packages/connectors/templates/devmachine-connectors.service.j2
+  s_b7f9e2e780479f::t_b219d84c8ca4ae 18-21
+packages/connectors/templates/devmachine.connectors.plist.j2
+  s_b7f9e2e780479f::t_f7dd4bad82846d 36-41
+packages/connectors/test/fake_engine.py
+  s_b7f9e2e780479f::t_a9f2e9a3889cbc 184-186
+packages/connectors/test/test_public.py
+  s_b7f9e2e780479f::t_3cbe286e4c9ad6 1-315
+packages/connectors/test/test_screen.py
+  s_b7f9e2e780479f::t_a0ef787b6338be 300,306-321
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1f267f8b9b66e9e87d4ca914e9b3b489d3ccc4d0",
+  "prompts": {},
+  "sessions": {
+    "s_b7f9e2e780479f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "07a44eab-1b2c-4d1c-b84c-95d0310ae1e5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Djalma Araujo <djalma@nossomos.cc>"
+    }
+  }
+}
