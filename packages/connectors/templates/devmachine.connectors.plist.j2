@@ -33,6 +33,12 @@
     <string>{{ devmachine_connectors_state | e }}</string>
     <key>CONNECTORS_BASE_URL</key>
     <string>{{ devmachine_connectors_public_url | e }}</string>
+{% if devmachine_connectors_public_host | length > 0 %}
+    <key>CONNECTORS_PUBLIC_URL</key>
+    <string>https://{{ devmachine_connectors_public_host | e }}</string>
+    <key>CONNECTORS_PUBLIC_LISTEN</key>
+    <string>127.0.0.1:{{ devmachine_connectors_public_port | int }}</string>
+{% endif %}
 {% if not (devmachine_connectors_registry | bool) %}
     <key>CONNECTORS_REGISTRY</key>
     <string>off</string>

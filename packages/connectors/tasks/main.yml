@@ -29,10 +29,15 @@
       - (devmachine_connectors_port | int) != (devmachine_connectors_engine_port | int)
       - devmachine_connectors_engine_commit is match('^[0-9a-f]{40}$')
       - devmachine_connectors_publish == 'tailnet' or (devmachine_connectors_base_url | length > 0)
+      - devmachine_connectors_public_host is match('^([a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+)?$')
+      - (devmachine_connectors_public_port | int) >= 1024
+      - (devmachine_connectors_public_port | int) not in [devmachine_connectors_port | int, devmachine_connectors_engine_port | int]
     fail_msg: >-
       connectors.publish is tailnet or none, and none needs connectors.base_url.
       connectors.port and connectors.engine_port are two different ports from
       1024 to 65535. connectors.engine_commit is a full 40 character commit.
+      connectors.public_host is a host name alone, such as
+      connectors.example.com, and connectors.public_port is a third port.
 
 # First, before anything is installed: without the tailnet nothing here is
 # reachable, and a sign-in redirect needs the machine's HTTPS name.
@@ -111,6 +116,9 @@
 - name: Publish it inside the tailnet
   ansible.builtin.import_tasks: publish.yml
   when: devmachine_connectors_publish == 'tailnet'
+
+- name: Publish the public door, or take it away
+  ansible.builtin.import_tasks: public.yml
 
 - name: Say where it answers
   ansible.builtin.debug:

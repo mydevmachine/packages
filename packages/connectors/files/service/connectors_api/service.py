@@ -55,6 +55,8 @@ class Connectors:
         self.fetch = fetch
         self.clock = clock
         self.registry = registry
+        self.public_url = ""
+        self.oauth = None
         self.codes = {}
         self.failed_codes = []
         self.guard = threading.Lock()
@@ -65,7 +67,7 @@ class Connectors:
 
     def status(self):
         engine = dict(self.engine.health(), name=self.engine.name)
-        report = {"version": VERSION, "base_url": self.base_url, "engine": engine}
+        report = {"version": VERSION, "base_url": self.base_url, "public_url": self.public_url, "engine": engine}
         if not engine["ok"]:
             return report
         rows = self.connections()
@@ -781,6 +783,35 @@ class Connectors:
     def mcp_url(self, group):
         return f"{self.base_url}/g/{group['slug']}/mcp"
 
+    def public_mcp_url(self, group):
+        if not self.oauth or not self.oauth.is_published(group["id"]):
+            return ""
+        return f"{self.public_url}/g/{group['slug']}/mcp"
+
+    def publish_group(self, ref, on):
+        """Switches one group's public address on or off. Off takes effect
+        at once and ends every sign-in approved for it; its tailnet address
+        and its own keys go on working."""
+        group = self._group(ref)
+        if not self.oauth:
+            raise ApiError("this machine has no public host: set connectors.public_host on the machine and sync, "
+                           "then publish the group", 409, "no_public_host")
+        self.oauth.publish(group["id"], on)
+        return self.group(group["id"])
+
+    def _config(self, group, key=""):
+        """The configuration of a group, with the public address and how
+        Claude's own connectors use it when the group is published."""
+        config = snippets.build(group["name"], self.mcp_url(group), key)
+        public = self.public_mcp_url(group)
+        config["public_url"] = public
+        config["claude"] = ""
+        if public:
+            config["claude"] = (f"In Claude, open Settings > Connectors > Add custom connector and paste {public} as the address. "
+                                "Claude then opens a page that asks for a key of this group: paste one and approve.")
+            config["public"] = snippets.build(group["name"], public, key)
+        return config
+
     def groups(self):
         return [self._group_view(group) for group in sorted(self.engine.groups(), key=lambda g: g["name"])]
 
@@ -788,7 +819,7 @@ class Connectors:
         group = self._group(ref)
         view = self._group_view(group, detail=True)
         view["keys"] = self.engine.keys(group["id"])
-        view["mcp_config"] = snippets.build(group["name"], view["url"])
+        view["mcp_config"] = self._config(group)
         return view
 
     def _group_view(self, group, detail=False):
@@ -808,7 +839,8 @@ class Connectors:
             if detail:
                 item["tool_names"] = sorted(tools)
             connections.append(item)
-        view = dict(group, url=self.mcp_url(group), all=everything,
+        view = dict(group, url=self.mcp_url(group), public_url=self.public_mcp_url(group),
+                    can_publish=bool(self.oauth), all=everything,
                     connections=sorted(connections, key=lambda c: c["name"]))
         if not detail:
             view["keys"] = len(self.engine.keys(group["id"]))
@@ -847,6 +879,8 @@ class Connectors:
 
     def delete_group(self, ref):
         group = self._group(ref)
+        if self.oauth:
+            self.oauth.publish(group["id"], False)
         self.engine.delete_group(group["id"])
         self.store.change(lambda data: data["groups"].pop(group["id"], None))
         return {"removed": group["name"]}
@@ -982,7 +1016,8 @@ class Connectors:
 
     def _made(self, group, made):
         url = self.mcp_url(group)
-        return dict(made, group=group["name"], url=url, mcp_config=snippets.build(group["name"], url, made["key"]))
+        return dict(made, group=group["name"], url=url, public_url=self.public_mcp_url(group),
+                    mcp_config=self._config(group, made["key"]))
 
     def revoke_key(self, group_ref, key_ref):
         group = self._group(group_ref)
@@ -991,8 +1026,7 @@ class Connectors:
         return {"revoked": key["label"] or key["id"], "group": group["name"]}
 
     def mcp_config(self, group_ref):
-        group = self._group(group_ref)
-        return snippets.build(group["name"], self.mcp_url(group))
+        return self._config(self._group(group_ref))
 
     def new_code(self):
         code = "".join(secrets.choice(CODE_ALPHABET) for _ in range(8))

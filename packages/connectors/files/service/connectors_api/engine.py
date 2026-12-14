@@ -112,6 +112,10 @@ class Engine:
     def revoke_key(self, group_id, key_id):
         raise NotImplementedError
 
+    def key_opens(self, group_id, key):
+        """Whether this text is a key that opens this group."""
+        raise NotImplementedError
+
     def mcp_target(self, group_ref):
         """Where a group's MCP endpoint really answers: (host, port, path)."""
         raise NotImplementedError

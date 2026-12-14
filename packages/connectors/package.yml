@@ -36,6 +36,18 @@ variables:
       The address clients and sign-in redirects use. Empty means the
       machine's ts.net name and the port above.
     default: ""
+  public_host:
+    summary: >-
+      A public host name, such as connectors.example.com, for clients outside
+      your tailnet: Claude's own connectors are called from Anthropic's cloud.
+      It publishes only each group's MCP endpoint and the sign-in a public
+      client goes through, through the machine's Caddy. Empty publishes
+      nothing on the internet. The name has to resolve to the machine.
+    default: ""
+  public_port:
+    summary: The local port of the public door. Caddy sends the public host there.
+    type: number
+    default: 7482
   registry:
     summary: >-
       List the public registry at integrations.sh beside the verified
@@ -96,5 +108,7 @@ commands:
   - tools-save
   - registry
   - registry-refresh
+  - group-publish
+  - group-unpublish
 
 apps: apps

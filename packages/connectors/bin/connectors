@@ -344,6 +344,8 @@ def src_groups(args):
     for group in ask("GET", "/groups")["groups"]:
         held = ", ".join(f"{c['name']} ({c['tools']})" for c in group["connections"]) or "no connections yet"
         rows.append({"id": group["name"], "name": group["name"], "url": group["url"], "description": group["description"],
+                     "public_url": group.get("public_url") or "", "public": "true" if group.get("public_url") else "false",
+                     "can_publish": "true" if group.get("can_publish") else "false",
                      "all": "true" if group["all"] else "false", "holds": "everything" if group["all"] else "chosen",
                      "detail": (group["description"] + " · " if group["description"] else "") + held,
                      "keys": f"{group['keys']} key" + ("" if group["keys"] == 1 else "s")})
@@ -662,13 +664,29 @@ def act_group_set(args):
     return fine("Saved.")
 
 
+def act_group_publish(args):
+    group = ask("PUT", f"/groups/{seg(args[0])}/public")
+    return fine(f"{args[0]} now answers on the internet at {group['public_url']}. It asks for a key of this group, "
+                "or for a sign-in approved with one.")
+
+
+def act_group_unpublish(args):
+    ask("DELETE", f"/groups/{seg(args[0])}/public")
+    return fine(f"{args[0]} no longer answers on the internet, and every sign-in approved for it is ended. "
+                "Its tailnet address and its keys work as before.")
+
+
 def act_group_delete(args):
     ask("DELETE", "/groups/" + seg(args[0]))
     return fine(f"{args[0]} was deleted, with its keys.")
 
 
 def config_fields(config):
-    return [{"title": "MCP address", "value": config["url"], "copy": True},
+    public = []
+    if config.get("public_url"):
+        public = [{"title": "Claude (claude.ai, desktop, mobile)", "value": config["claude"]},
+                  {"title": "Public MCP address", "value": config["public_url"], "copy": True}]
+    return public + [{"title": "MCP address, inside your tailnet", "value": config["url"], "copy": True},
             {"title": "Claude Code", "value": config["claude_code"], "copy": True},
             {"title": "Codex", "value": config["codex"], "copy": True},
             {"title": "Any MCP client", "value": config["json"], "copy": True}]
@@ -717,7 +735,8 @@ ACTIONS = {"connect": (act_connect, 1), "setup-set": (act_setup_set, 1), "add-cu
            "tools-set": (act_tools_set, 1), "group-new": (act_group_new, 0), "group-set": (act_group_set, 1),
            "group-delete": (act_group_delete, 1), "agent": (act_agent, 1), "key-rotate": (act_key_rotate, 1),
            "key-revoke": (act_key_revoke, 1), "member-set": (act_member_set, 2), "group-all": (act_group_all, 2),
-           "tools-save": (act_tools_save, 1), "registry-refresh": (act_registry_refresh, 0)}
+           "tools-save": (act_tools_save, 1), "registry-refresh": (act_registry_refresh, 0),
+           "group-publish": (act_group_publish, 1), "group-unpublish": (act_group_unpublish, 1)}
 
 
 def screen(name, args):

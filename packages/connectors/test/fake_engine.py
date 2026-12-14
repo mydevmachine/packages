@@ -181,5 +181,8 @@ class FakeEngine(Engine):
         if len(self.key_rows[group_id]) == before:
             raise NotFound("key")
 
+    def key_opens(self, group_id, key):
+        return any(row["key"] == key for row in self.key_rows.get(group_id, []))
+
     def mcp_target(self, group_ref):
         return "127.0.0.1", 9, f"/g/{group_ref}/mcp"

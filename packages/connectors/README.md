@@ -52,6 +52,46 @@ added, then what the catalog still offers, each with its state and the one
 thing to do next. It is the `GET /api/v1/browse` route, the one read a screen
 needs to draw the list.
 
+## One group on the internet
+
+A group's address answers inside your tailnet. A client that runs somewhere
+else cannot reach it, and Claude's own connectors (claude.ai, desktop,
+mobile) run in Anthropic's cloud. For those, a group can be published, one
+at a time:
+
+```
+devmachine machines edit <machine> --set connectors.public_host=connectors.example.com
+devmachine dns add connectors.example.com A <the machine's public address>
+devmachine sync --machine <machine>
+devmachine connectors groups publish work
+devmachine connectors mcp-config work --client claude
+```
+
+- **Off until you ask, group by group.** With no `public_host` nothing is on
+  the internet. With one, still nothing is, until a group is published.
+  `groups unpublish` takes it away at once and ends every sign-in approved
+  for it; the tailnet address and the group's keys go on working.
+- **Only that group's own paths answer.** A second port serves the public
+  host, and it knows three things per published group: `/g/<group>/mcp`,
+  the sign-in under `/g/<group>/oauth/`, and the two documents that
+  describe it. Every other path is one and the same 404: another group,
+  a group that does not exist, the API, the screen, and the engine, whose
+  open sign-up never reaches the internet. A test asks for each of them.
+- **Caddy forwards only the shape of those paths**, from a site file this
+  package writes in `/etc/caddy/sites.d`, so the machine needs the `caddy`
+  package. Which groups are published is decided by the port behind it,
+  because that changes without a sync and Caddy's file cannot.
+- **A key of the group opens it**, as on the tailnet: Claude Code and the
+  API send `Authorization: Bearer <key>`.
+- **Claude signs in.** Its connectors cannot send a key, so each published
+  group is an OAuth 2.1 authorization server of its own, at
+  `https://<host>/g/<group>/oauth`, with dynamic client registration and
+  PKCE, as the MCP authorization spec asks. Claude opens a page that asks
+  for a key of the group. Approving mints a key for that client alone and
+  hands Claude tokens that stand for it. So the client shows in the group's
+  keys under its own name and is revoked like a key. Tokens are kept as
+  hashes; the page and the token endpoint are rate limited.
+
 ## It needs Tailscale
 
 Nothing here listens on a public address. The service answers on loopback,
@@ -285,6 +325,8 @@ each problem.
 | `connectors.engine_port` | `7481` | The local port of the engine. |
 | `connectors.publish` | `tailnet` | `tailnet` publishes with `tailscale serve`. `none` leaves it on loopback for a proxy of your own, and then needs `base_url`. |
 | `connectors.base_url` | the machine's `ts.net` name and the port | The address agents and sign-in redirects use. Set it only with `publish: none`. |
+| `connectors.public_host` | empty | A public host name for clients outside your tailnet. It publishes nothing by itself: each group is switched on with `groups publish`. Needs the `caddy` package and a DNS record. |
+| `connectors.public_port` | `7482` | The local port of the public door. |
 | `connectors.registry` | `true` | List the public registry beside the verified catalog, fetched once a day. `false` lists the verified catalog alone and fetches nothing. |
 | `connectors.engine_commit` | the commit this package was written for | The comind-mcp commit the engine is built from. |
 | `connectors.node_version` | `20.20.2` | The Node.js release the engine runs on. |
@@ -343,7 +385,8 @@ commands of `bin/connectors`, listed under `commands` in `package.yml`:
 - Actions read `{"values", "item", "pick"}` on their input and print
   `{"ok", ...}`: `connect`, `setup-set`, `add-custom`, `test`, `refresh`,
   `rename`, `remove`, `tools-save`, `group-new`, `group-all`, `member-set`,
-  `group-delete`, `agent`, `key-rotate`, `key-revoke`, `registry-refresh`.
+  `group-delete`, `group-publish`, `group-unpublish`, `agent`, `key-rotate`,
+  `key-revoke`, `registry-refresh`.
 - `group-fields`, `group-set`, `tools-fields` and `tools-set` are what an
   earlier version of the screen ran. They still answer, for an app that has
   not read the new screen yet.

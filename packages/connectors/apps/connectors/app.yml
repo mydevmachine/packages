@@ -99,6 +99,16 @@ screen:
           - {title: Add or change a connection, open: member, when: "all == false"}
           - {title: Hold every connection, run: "group-all {id} on", when: "all == false"}
           - {title: Stop holding every connection, run: "group-all {id} off", when: "all == true"}
+          - title: Publish on the internet
+            run: "group-publish {id}"
+            when: "public == false"
+            confirm: {title: "Publish {name} on the internet?", detail: "Its MCP address will answer anybody who has a key of this group, from anywhere. Claude's own connectors need this. Nothing else of this machine is published."}
+          - title: Take off the internet
+            style: destructive
+            run: "group-unpublish {id}"
+            when: "public == true"
+            confirm: {title: "Take {name} off the internet?", detail: Every sign-in approved for it ends at once. Its tailnet address and its keys keep working., destructive: true}
+          - {title: Copy the public MCP address, copy: "{public_url}", when: "public == true"}
           - {title: Copy the MCP address, copy: "{url}"}
           - title: Delete
             style: destructive
@@ -124,7 +134,8 @@ screen:
     group:
       title: "{name}"
       fields:
-        - {title: MCP address, value: "{url}", copy: true}
+        - {title: Public MCP address, value: "{public_url}", copy: true, when: "public == true"}
+        - {title: "MCP address, inside your tailnet", value: "{url}", copy: true}
         - {title: Holds, value: "{holds}"}
         - {title: About, value: "{description}"}
       lists:
@@ -139,6 +150,8 @@ screen:
       actions:
         - {title: Connect an agent, style: primary, open: agent}
         - {title: Add or change a connection, open: member, when: "all == false"}
+        - {title: Publish on the internet, run: "group-publish {id}", when: "public == false", confirm: {title: "Publish {name} on the internet?", detail: "Its MCP address will answer anybody who has a key of this group, from anywhere."}}
+        - {title: Take off the internet, style: destructive, run: "group-unpublish {id}", when: "public == true", confirm: {title: "Take {name} off the internet?", detail: Every sign-in approved for it ends at once., destructive: true}}
     needs:
       title: "{name}"
       source: setup-steps
@@ -228,7 +241,7 @@ screen:
     agent:
       title: "Connect an agent to {name}"
       steps:
-        - note: "Give the agent a key of its own, so it can be taken away later without cutting off the others. Leave the label empty to see the address and the configuration without making a key."
+        - note: "Give the agent a key of its own, so it can be taken away later without cutting off the others. Leave the label empty to see the address and the configuration without making a key. For Claude's own connectors (claude.ai, desktop, mobile), make a key here, then paste the public address into Settings > Connectors > Add custom connector and approve with that key."
         - fields:
             - {id: label, title: Whose key it is, type: text, placeholder: laptop}
       submit: {title: Show the configuration, run: "agent {id}"}

@@ -225,6 +225,21 @@ class ComindEngine(Engine):
             raise NotFound("key")
         self._call("DELETE", f"/agents/{_q(agent)}/keys/{_q(key_id)}", what="key")
 
+    def key_opens(self, group_id, key):
+        body = {"jsonrpc": "2.0", "id": 1, "method": "ping"}
+        data = json.dumps(body).encode()
+        headers = {"content-type": "application/json", "accept": "application/json, text/event-stream",
+                   "authorization": "Bearer " + key}
+        request = urllib.request.Request(f"{self.base_url}/g/{_q(group_id)}/mcp", data=data, method="POST", headers=headers)
+        try:
+            with urllib.request.urlopen(request, timeout=20) as response:
+                return response.status == 200
+        except urllib.error.HTTPError as err:
+            with err:
+                return False
+        except (OSError, ValueError):
+            return False
+
     def mcp_target(self, group_ref):
         """Only a group of this service's own account is reachable. The engine
         lets any local account sign up, and one of those must not get an

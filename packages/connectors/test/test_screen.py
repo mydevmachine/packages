@@ -297,13 +297,28 @@ class Screen(unittest.TestCase):
     def test_connect_an_agent_shows_a_key_once_with_the_configuration_that_holds_it(self):
         self.act("group-new", name="work", holds="chosen")
         shown = self.act("agent", "work")["result"]
-        self.assertEqual([f["title"] for f in shown["fields"]], ["MCP address", "Claude Code", "Codex", "Any MCP client"])
+        self.assertEqual([f["title"] for f in shown["fields"]], ["MCP address, inside your tailnet", "Claude Code", "Codex", "Any MCP client"])
         self.assertIn("<KEY>", shown["fields"][1]["value"])
         made = self.act("agent", "work", label="laptop")["result"]
         key = made["fields"][0]
         self.assertEqual((key["title"], key["copy"], key["secret"]), ("Key", True, True))
         self.assertIn(key["value"], made["fields"][2]["value"])
-        self.assertEqual(made["fields"][1], {"title": "MCP address", "value": BASE + "/g/work/mcp", "copy": True})
+        self.assertEqual(made["fields"][1], {"title": "MCP address, inside your tailnet", "value": BASE + "/g/work/mcp", "copy": True})
+        from connectors_api.oauth import OAuth
+        self.assertEqual(self.source("groups")[0]["can_publish"], "false")
+        self.assertIn("no public host", self.act("group-publish", "work")["message"])
+        self.app.public_url = "https://connectors.example.com"
+        self.app.oauth = OAuth(self.app, self.app.public_url)
+        self.assertEqual((self.source("groups")[0]["can_publish"], self.source("groups")[0]["public"]), ("true", "false"))
+        self.assertIn("now answers on the internet at https://connectors.example.com/g/work/mcp", self.act("group-publish", "work")["message"])
+        public = self.act("agent", "work")["result"]["fields"]
+        self.assertEqual([f["title"] for f in public[:2]], ["Claude (claude.ai, desktop, mobile)", "Public MCP address"])
+        self.assertEqual(public[1], {"title": "Public MCP address", "value": "https://connectors.example.com/g/work/mcp", "copy": True})
+        self.assertIn("Add custom connector", public[0]["value"])
+        row = self.source("groups")[0]
+        self.assertEqual((row["public"], row["public_url"]), ("true", "https://connectors.example.com/g/work/mcp"))
+        self.assertIn("no longer answers on the internet", self.act("group-unpublish", "work")["message"])
+        self.assertEqual(self.source("groups")[0]["public"], "false")
         self.assertIn("label", self.act("agent", "work", label="laptop")["errors"])
         rows = self.source("keys")
         self.assertEqual([(r["group"], r["label"]) for r in rows], [("work", "laptop")])

@@ -7,7 +7,8 @@ import time
 from .catalog import Catalog
 from .comind import ComindEngine
 from .registry import Registry
-from .server import serve
+from .oauth import OAuth
+from .server import serve, serve_public
 from .service import Connectors
 from .store import Store
 
@@ -51,6 +52,20 @@ def main():
         registry = Registry(os.path.join(env.get("CONNECTORS_STATE", "."), "registry.json"), list(catalog.entries.values()))
         threading.Thread(target=keep_fresh, args=(registry,), daemon=True).start()
     app = Connectors(engine, catalog, store, base_url, registry=registry)
+    public_url = env.get("CONNECTORS_PUBLIC_URL", "").rstrip("/")
+    if public_url:
+        if not public_url.startswith("https://"):
+            print("connectors: CONNECTORS_PUBLIC_URL must start with https://", file=sys.stderr)
+            return 2
+        public_host, _, public_port = env.get("CONNECTORS_PUBLIC_LISTEN", "127.0.0.1:7482").rpartition(":")
+        if public_host not in ("127.0.0.1", "localhost", "::1"):
+            print("connectors: CONNECTORS_PUBLIC_LISTEN must be a loopback address", file=sys.stderr)
+            return 2
+        app.public_url = public_url
+        app.oauth = OAuth(app, public_url)
+        public = serve_public(app, app.oauth, public_host, int(public_port))
+        threading.Thread(target=public.serve_forever, daemon=True).start()
+        print(f"connectors: the public door listens on {public_host}:{public_port}, published as {public_url}", flush=True)
     server = serve(app, env.get("CONNECTORS_ADMIN_TOKEN", ""), host, int(port))
     print(f"connectors: listening on {host}:{port}, published as {base_url}", flush=True)
     try:

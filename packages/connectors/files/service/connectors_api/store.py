@@ -9,7 +9,7 @@ class Store:
     def __init__(self, path):
         self.path = path
         self.lock = threading.RLock()
-        self.data = {"engine": {}, "connections": {}, "groups": {}, "sessions": {}}
+        self.data = {"engine": {}, "connections": {}, "groups": {}, "sessions": {}, "oauth": {"clients": {}, "grants": {}}}
         if os.path.exists(path):
             with open(path, encoding="utf-8") as handle:
                 self.data.update(json.load(handle))
@@ -39,7 +39,7 @@ class MemoryStore(Store):
     def __init__(self):
         self.path = ""
         self.lock = threading.RLock()
-        self.data = {"engine": {}, "connections": {}, "groups": {}, "sessions": {}}
+        self.data = {"engine": {}, "connections": {}, "groups": {}, "sessions": {}, "oauth": {"clients": {}, "grants": {}}}
 
     def _write(self):
         return None
