@@ -1021,6 +1021,118 @@ colours, the corner radii and their defaults, the terminal and syntax
 blocks, and the pairs whose contrast is checked. `--json` (or `--format
 json`) prints the same as data.
 
+## apps
+
+```text
+devmachine apps list
+devmachine apps add <name> (--url <address> | --board) [--title t] [--summary s] [--icon symbol] [--sidebar=false] [--order n] [--page p] [--chrome=false]
+devmachine apps edit <name> [--title t] [--summary s] [--icon symbol] [--sidebar=true|false] [--order n] [--url address] [--page p] [--chrome=true|false]
+devmachine apps remove <name>
+devmachine apps schema [--json]
+devmachine apps data <app> <source> [--machine m]
+devmachine apps run <app> <action> [--await] [--machine m]
+```
+
+The places the macOS app adds to its sidebar, after its own. Local only:
+these commands never connect to a machine. See [the app
+format](app-format.md).
+
+`apps add` writes `<config>/apps/<name>.yml`. `--url` makes a web app: a
+page that fills the centre and stays logged in, under a profile of its
+own that the command makes. `--board` makes a board app: a page of Home
+with a place of its own, on the page named after the app unless `--page`
+says another; `widgets add --board home --page <page>` fills it. One of
+the two is required. `--title` is what the sidebar calls it, the name when
+left out. `--icon` is an SF Symbol name; without it the app draws the
+site's favicon, or a tile with the title's initials. On `edit`,
+`--icon ""` goes back to that. `--sidebar=false` keeps it out of the
+sidebar, to be opened from the command palette. `--order` sorts the apps in
+the sidebar, lowest first. `--chrome=false` shows a web app's page without
+back, forward, reload and the address above it.
+
+`apps edit` changes only the flags given, and writes the file again in
+the format's own key order, so a comment written by hand in it is lost. A
+web app keeps its profile, so a new `--url` does not log it out. A package's app is not edited: it is
+the package's file.
+
+`apps remove` (or `rm`) deletes the file. The macOS app then forgets a
+web app's cookies and storage. A board app's page of Home stays.
+
+Each of the three commits the change when the configuration is a git
+repository, as `chore(config): add app <name>`, `update app` or `remove
+app`.
+
+`apps list` shows your own apps and those of the pinned packages release
+and your own packages, in sidebar order:
+
+```text
+chat  (config)  Chat
+  web https://chat.example.com  sidebar  order 10  available
+acme-desk/console  (release v0.20.0)  Console
+  web https://console.example.com  sidebar  order 20  unavailable: add the package: devmachine packages add acme-desk --machine <name>
+```
+
+In parentheses is where it came from: `config` for your own, `release`
+and the release, `local`, or `third-party` for a package of yours fetched
+from a git address. A package's app is available once the package is on a
+machine or a workspace. An app with a problem is left out and printed as
+`problem: path:line: message`; the command still succeeds. When the
+packages cannot be read, your own apps are still listed. `--format json`
+is what the macOS app reads: see [what the commands
+print](app-format.md#what-the-commands-print).
+
+`apps data` and `apps run` are how the macOS app draws a `views` screen,
+and the way to try one from a terminal. Both read
+`{"item": {...}, "values": {...}}` on their input, both leave it out when
+there is nothing to send, and both always print one JSON object.
+
+`apps data` reads its input only when the source's command takes a
+`{field}`; `apps run` always reads it, so give it `{}` or `</dev/null` when
+there is nothing to send.
+
+`apps data <app> <source>` runs a source's command and prints
+`{"ok": true, "data": ...}`: the list, or the one object, the source
+printed. When the command fails it prints
+`{"ok": false, "message": "..."}` and still succeeds, so a reader handles a
+failure the way it handles data. A `{field}` in the source's command is
+read from `item`. A list that reads a page at a time sends
+`{"list": {"search", "page", "limit", "cursor"}, "filter": {<field>: <value>}}`
+too, and the answer then carries `total`, `more` and `next` when the source
+printed them.
+
+```text
+$ devmachine apps data tickets tickets </dev/null
+$ echo '{"item": {"id": "5"}}' | devmachine apps data tickets ticket
+```
+
+`apps run <app> <action>` runs one action. The action is named by where it
+is written: `tabs.<id>.primary`, `tabs.<id>.row.<n>`, `details.<name>.<n>`
+or `forms.<name>.submit`, counting from 0. What came on the input goes on
+to the command on its input, word for word; the command's answer is printed
+as it is, `{"ok": true, ...}` or `{"ok": false, "errors": {...}}`. Output
+that is not that JSON is `{"ok": false, "message": <what the command
+said>}`. `--await` runs the action's second command once and prints
+`{"ok": true, "done": true|false, "item": {...}}`: the app calls it every
+few seconds until `done`, so the waiting, and giving up, are the caller's.
+
+```text
+$ echo '{"values": {"title": "Printer is offline"}}' | devmachine apps run tickets forms.new-ticket.submit
+$ echo '{"item": {"id": "5"}}' | devmachine apps run acme-desk/accounts forms.sign-in.submit --await
+```
+
+A package's command runs on the first machine that has the package, else
+on the first workspace that does, the way `run --package` reaches it.
+`--machine <name>` names another one that has it. `apps list --format
+json` says which one is used, as `screen.machine`, and every one that could
+be, as `screen.machines`. One
+of your own apps' runs on this computer, in the configuration folder. An
+action that only opens, copies or refreshes runs nothing, and `apps run`
+says so. See [the app format](app-format.md#views) and [apps](https://mydevmachine.sh/apps/index/).
+
+`apps schema` prints the format: every key, each kind of screen with
+the keys it takes, every part of a views screen, and what a command reads
+and prints. `--json` (or `--format json`) prints the same as data.
+
 ## aliases
 
 ```
@@ -1255,7 +1367,7 @@ devmachine remote status [--remote name]
 devmachine remote allow <workspace>... [--from address] [--remote name]
 devmachine remote deny <workspace>... [--remote name]
 devmachine remote push [--remote name]
-devmachine remote pair <client> [--remote name]
+devmachine remote pair <client> [--qr] [--remote name]
 devmachine remote revoke <client> [--remote name]
 devmachine remote serve [--listen 127.0.0.1:7433] [--token-file path] [--allow-login login]...
                         [--identity key] [--gate]
@@ -1290,7 +1402,10 @@ The first six commands run on your own computer and manage a Remote:
   told about anything else in your configuration. `allow` and `deny` push for
   you.
 - `pair` makes a token for a new client and prints it, once, with the
-  address. `revoke` takes a client's token away.
+  address. With `--qr` it also draws both as a code a phone can scan: one
+  JSON object, `{"devmachine-remote": 1, "address": "...", "token": "..."}`.
+  The code holds the token, so show it only where nobody else can see your
+  screen. `revoke` takes a client's token away.
 
 `--remote` names the Remote by its workspace, when there is more than one.
 

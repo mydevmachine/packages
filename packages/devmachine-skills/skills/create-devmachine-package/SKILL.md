@@ -102,6 +102,7 @@ format:
 | The package manifest format (`package.yml`, `needs`, `kind`, `entrypoint`) | `references/package-format.md` |
 | Writing a DNS provider package | `references/dns-provider-contract.md` |
 | Writing a theme: every colour, the radii, the contrast rules, each error | `references/theme-format.md` |
+| Shipping an app (`apps:`): a web page, a board or a views screen that runs the entrypoint's commands | `references/app-format.md` |
 | How scope, ordering, and overrides work | `references/concepts/packages.md` |
 | One package on Debian, Ubuntu, Arch Linux and macOS: the vars chain, package names, traps | `references/multi-os.md` |
 

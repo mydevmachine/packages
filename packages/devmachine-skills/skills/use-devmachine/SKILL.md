@@ -171,6 +171,7 @@ Read the matching file under `references/` before guessing at behavior:
 | Credentials | `references/concepts/credentials.md` |
 | Agent skills shipped by a package | `references/concepts/agent-skills.md` |
 | What a machine needs before setup, a Mac's prerequisites, consent | `references/what-a-machine-needs.md` |
+| An app in the sidebar: a web page, a board or a views screen, `devmachine apps` | `references/app-format.md` |
 
 These are copies of the CLI's own docs, kept in sync by
 `scripts/sync-skill-references.sh`. When a copy disagrees with the installed
