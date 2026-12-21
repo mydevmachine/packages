@@ -1,0 +1,49 @@
+packages/devmachine-skills/skills/edit-devmachine-boards/SKILL.md
+  s_a03a01f733f843::t_d0bc353454fdd6 3
+packages/devmachine-skills/skills/use-devmachine/SKILL.md
+  s_a03a01f733f843::t_2a7625f9b06650 3,119-144,159-194,235-242,259-261
+packages/devmachine-skills/skills/use-devmachine/references/commands.md
+  s_a03a01f733f843::t_ec5668c1605292 168,330,433,1407,1525,1562,1618,1638,1710
+packages/devmachine-skills/skills/use-devmachine/references/network/delegates.md
+  s_a03a01f733f843::t_a1186e1d7eba0b 1-102
+packages/devmachine-skills/skills/use-devmachine/references/network/devices-and-auth.md
+  s_a03a01f733f843::t_8eb646c22f2632 1-104
+packages/devmachine-skills/skills/use-devmachine/references/network/devmachine-remote.md
+  s_a03a01f733f843::t_89ca681a271825 1-150
+packages/devmachine-skills/skills/use-devmachine/references/network/hub-and-sentinels.md
+  s_a03a01f733f843::t_b2ae8a00956281 1-178
+packages/devmachine-skills/skills/use-devmachine/references/network/move-to-a-hub.md
+  s_a03a01f733f843::t_e9cc4f40d06a7d 1-135
+packages/devmachine-skills/skills/use-devmachine/references/network/pair-a-device.md
+  s_a03a01f733f843::t_72375249aa906c 1-170
+packages/devmachine-skills/skills/use-devmachine/references/network/upgrading-an-existing-network.md
+  s_a03a01f733f843::t_bc8ffc6c9e735b 1-98
+packages/devmachine-skills/skills/use-devmachine/references/network/versioning-your-configuration.md
+  s_a03a01f733f843::t_2e3b2701dd78fd 1-174
+packages/devmachine-skills/skills/use-devmachine/references/security.md
+  s_a03a01f733f843::t_8eb44bb0ac0e2e 1-130
+packages/devmachine-skills/skills/use-devmachine/references/troubleshooting.md
+  s_a03a01f733f843::t_3385743a0427e1 1520
+packages/devmachine-skills/skills/use-devmachine/references/when-a-machine-dies.md
+  s_a03a01f733f843::t_6e91ec8d7d3654 1-157
+scripts/lib/render_references.py
+  s_a03a01f733f843::t_59044eeafae223 34-43
+scripts/lib/test_skill_names_commands.py
+  s_a03a01f733f843::t_febf6cd8a2e2d8 1-65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b3f09f7d09a08d7f38e9a1f52a9438ed5900767b",
+  "prompts": {},
+  "sessions": {
+    "s_a03a01f733f843": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "21f065e4-fac2-461b-b284-ee518236ec8d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Djalma Araujo <djalma@nossomos.cc>"
+    }
+  }
+}
