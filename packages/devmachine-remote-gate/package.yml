@@ -17,6 +17,7 @@ variables:
     summary: Where the account's home is.
     default: <the account's own home>
   remotes:
+    private: true
     summary: >-
       The Devmachine Remotes this account answers. An empty list answers
       none and takes away every key this package wrote.
