@@ -309,6 +309,7 @@ devmachine config set <key> <value>   change one setting
 devmachine config unset <key>         take it out, so its default applies again
 devmachine config split [--yes]       move addresses, logins, placement and domains into private.yml
 devmachine config join                put private.yml back into config.yml
+devmachine config sync [--replace]    bring private.yml and the hubs together
 ```
 
 Shows where your configuration lives and what is in it. `show` validates
@@ -631,6 +632,7 @@ devmachine workspaces edit <name> [--machine m] [--user u] [--add p] [--rm p] [-
 devmachine workspaces defaults [--add p] [--rm p] [--check] [--yes]   no flag: print the list
 devmachine workspaces rm <name> [--yes]
 devmachine workspaces destroy <name> [--confirm <name>] [--check] [--keep-dns]
+devmachine workspaces delegate [<name> --to <a,b> [--can read|sessions|run] [--yes] | <name> --remove]
 ```
 
 A workspace is one account on one machine. See
@@ -1555,8 +1557,9 @@ devmachine pair revoke <name> [--hub url]
 ```
 
 Adds a device with a single-use ticket instead of `auth add --key`. The hub
-must run with pairing on, which is off by default and stays off until the
-feature has been reviewed. `auth join` and `auth add` keep working.
+must run with pairing on (the hidden `hub serve --pairing`), which is off by
+default until a later release turns it on. [Pair a
+device](https://mydevmachine.sh/guides/pair-a-device/) walks through it. `auth join` and `auth add` keep working.
 
 - `new` asks the hub (the first in `hub.yml` unless `--hub`) for a ticket and
   prints a `devmachine://pair?…` link and its QR code. The link carries the
@@ -1597,6 +1600,23 @@ feature has been reviewed. `auth join` and `auth add` keep working.
   refusing it while it runs with pairing on, until the key is trusted again.
   A sentinel that checks signatures stops trusting the key when the change
   reaches it.
+
+## delegate
+
+```
+devmachine delegate list
+devmachine delegate sessions [workspace]
+devmachine delegate screen <workspace> <session> [--lines 300]
+devmachine delegate new <workspace> <session> [--directory path] [--command text]
+devmachine delegate send <workspace> <session> <text> [--no-submit]
+devmachine delegate keys <workspace> <session> <key>...
+devmachine delegate kill <workspace> <session>
+devmachine delegate run <workspace> <command> [--timeout 1m]
+```
+
+Run in a workspace that is a delegate, to work in the others it was given. See
+[Delegates](https://mydevmachine.sh/how-it-works/delegates/). On your own computer, `devmachine
+workspaces delegate` gives and takes the access.
 
 ## hub
 
