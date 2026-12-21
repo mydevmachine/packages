@@ -29,7 +29,7 @@ variables:
     summary: >-
       The CLI release to install. A sync replaces an installed CLI of another
       version.
-    default: 0.27.1
+    default: 0.28.0
   port:
     summary: The local port the Remote listens on, and the one it is published on.
     type: number
