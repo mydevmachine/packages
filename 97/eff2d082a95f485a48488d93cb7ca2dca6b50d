@@ -1,0 +1,14 @@
+packages/devmachine-skills/skills/use-devmachine/references/commands.md
+  h_0e71f0b33c1b87 1632,1669-1671,2389,2403,2549,2715-2716,2802-2803,2808,2827-2834,2840-2844
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "97eff2d082a95f485a48488d93cb7ca2dca6b50d",
+  "prompts": {},
+  "humans": {
+    "h_0e71f0b33c1b87": {
+      "author": "Djalma Araujo <djalma@nossomos.cc>"
+    }
+  }
+}
