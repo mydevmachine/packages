@@ -307,6 +307,8 @@ devmachine config path      the directory in use, and the rule that chose it
 devmachine config show      machines, workspaces and their effective values
 devmachine config set <key> <value>   change one setting
 devmachine config unset <key>         take it out, so its default applies again
+devmachine config split [--yes]       move addresses, logins, placement and domains into private.yml
+devmachine config join                put private.yml back into config.yml
 ```
 
 Shows where your configuration lives and what is in it. `show` validates
@@ -321,6 +323,10 @@ configuration, and `--format json` prints `{"machines": [], "workspaces":
 [workspaces](#workspaces)). `credentials` is the top-level answer per
 login, `machine` or `own`; a workspace's own `credentials` (in `workspaces
 list --format json`) wins over it.
+
+`split` lists the private fields it would move and changes nothing without
+`--yes`. It refuses while `hub.yml` lists hubs. See [Splitting the private
+layer out](https://mydevmachine.sh/how-it-works/versioning-your-configuration/#splitting-the-private-layer-out).
 
 `set` and `unset` take the settings of [`chat`](#chat), written under
 `chat:` in `config.yml`:
@@ -1536,6 +1542,62 @@ sentinel answers for its own machine.
   file holding it.
 - `rm` stops trusting a device.
 
+## pair
+
+```
+devmachine pair new [--hub url] [--ttl 15m] [--name name | --machine name]
+devmachine pair join <link> [--name name] [--yes]
+devmachine pair pending [--hub url]
+devmachine pair approve <id> --code <code> [--hub url]
+devmachine pair deny <id> [--hub url]
+devmachine pair devices [--hub url]
+devmachine pair revoke <name> [--hub url]
+```
+
+Adds a device with a single-use ticket instead of `auth add --key`. The hub
+must run with pairing on, which is off by default and stays off until the
+feature has been reviewed. `auth join` and `auth add` keep working.
+
+- `new` asks the hub (the first in `hub.yml` unless `--hub`) for a ticket and
+  prints a `devmachine://pair?…` link and its QR code. The link carries the
+  hub's address, its key's fingerprint, the ticket, and a secret the code is
+  made from. The secret never goes to the hub, and only this device keeps
+  it, so approve here. The hub keeps only the
+  ticket's hash, for `--ttl` (a day at most). A new ticket replaces your
+  previous unused one. `--name` fixes the name the device is trusted under;
+  without it the device's `--name` counts, else its computer's name.
+- `join` runs on the new device. It makes the device's key if there is
+  none, sends the public key with the ticket, checks that the answer is
+  signed by the hub key the link names, prints a code, and waits.
+- `new --machine <name>` enrolls a machine instead, with no SSH from you.
+  It prints one line to run on the machine: it installs devmachine, then
+  runs `pair join` with sudo. That `join` sends the sentinel's own key with the ticket first, since the
+  link is in its arguments where other accounts can read it, then says what
+  the machine accepts (anyone the hub trusts as a principal can run commands
+  on it as root) and asks before showing the code, unless `--yes`. Once you
+  approve, it installs the sentinel as a root service for that hub, the
+  same one `sentinel install` writes, and `approve` trusts the key as that
+  machine's sentinel. It never replaces a sentinel already trusted under
+  that name. The machine must reach the hub. `setup` and `sync` still go
+  over SSH. `sudo devmachine sentinel uninstall` on the machine takes the
+  sentinel off it.
+- `pending` lists the devices waiting, each with its role and key
+  fingerprint. It never shows the code: the new device's screen is where
+  that comes from.
+- `approve` works out the code from the link's secret it kept and the key
+  the request carries, and checks it against `--code`. A wrong code is
+  refused without telling the right one. It also refuses a request whose
+  role or name is not the ticket's. Then it tells the hub, then trusts the
+  key the way `auth add` does (an entry in the registry, or `auth.yml`
+  committed and pushed). Only the device that ran `pair new` can approve.
+- `deny` refuses a waiting device.
+- `devices` lists the trusted devices with when the hub last saw each.
+- `revoke` removes a device's trust and has every hub refuse its key at once
+  and end what it has open, before the change reaches them. A hub keeps
+  refusing it while it runs with pairing on, until the key is trusted again.
+  A sentinel that checks signatures stops trusting the key when the change
+  reaches it.
+
 ## hub
 
 ```
@@ -1548,6 +1610,7 @@ devmachine hub join --address url
 devmachine hub leave [name]
 devmachine hub get <path> [--hub url]
 devmachine hub events [--hub url]
+devmachine hub follow <workspace> <session> [--hub url] [--json] [--raw]
 devmachine hub sync
 ```
 
@@ -1571,7 +1634,8 @@ The hub answers for the whole network, and a network may have several. See
   their requests instead of sending a token; machines with a connected
   sentinel are reached through it, the others over SSH; `/v1/events` streams
   `machine` (online or offline) and `stats` events. `/v1/machines` adds
-  `online`, `sentinel`, `last_seen` and `sentinel_version` to each machine.
+  `online`, `sentinel`, `last_seen`, `sentinel_version` and
+  `sentinel_capabilities` to each machine.
   It listens on loopback only. `--token-file` is optional: without it, only
   signed requests are answered. `--git-sync` pulls and pushes the
   configuration's repository every interval.
@@ -1586,17 +1650,22 @@ The hub answers for the whole network, and a network may have several. See
   printing `{"type": "hub", "data": {"connected": false, "error"}}` while
   the hub cannot be reached and `{"connected": true}` once it can; it stops
   only when the hub refuses the key. The app follows the hub this way.
-- Without `--hub`, `get` and `events` ask the hubs in `hub.yml` in order, and
-  the first that answers does.
+- `follow` follows one session live through the hub and writes what it
+  shows, the screen first and then what it prints, as a terminal would get
+  it. It never types into the session, and leaves out sequences that reach
+  past the screen (a clipboard write, a window title) unless `--raw`.
+  `--json` writes the events instead, one JSON line each.
+- Without `--hub`, `get`, `events` and `follow` ask the hubs in `hub.yml` in
+  order, and the first that answers does.
 - `sync` pulls and pushes the configuration's repository once.
 
 ## sentinel
 
 ```
-devmachine sentinel deploy <machine> [--hub url --hub-key key]... [--binary path]
+devmachine sentinel deploy <machine> [--workspace name | --every-workspace [--retire-root]] [--hub url --hub-key key]... [--binary path]
 devmachine sentinel run (--hub url --hub-key key)...
 devmachine sentinel install (--hub url --hub-key key)...
-devmachine sentinel uninstall
+devmachine sentinel uninstall [--workspace name]
 ```
 
 A sentinel answers the hubs for one machine. It keeps one connection open to
@@ -1608,13 +1677,33 @@ each hub it was given, and answers every one of them.
   the sentinel's key on the machine, trusts it in `auth.yml` as the machine's
   sentinel and installs the service. Without `--hub`, it points the sentinel
   at every hub in `hub.yml`, with the address and key recorded there. Run it
-  again after a hub joins or leaves.
+  again after a hub joins or leaves. A downloaded release is checked against
+  the release's `checksums.txt` before it is installed, which catches a
+  download broken or swapped on the way, not a release replaced on GitHub.
+  Deploy stops when the folder the binary goes in, or any folder above it,
+  belongs to someone else or can be written by a group or others, since the
+  service runs the binary as root; the message says how to fix it.
+- `deploy --workspace <name>` deploys that workspace's own sentinel instead:
+  trusted as `<machine>.<workspace>`, run as the workspace's account, not
+  root, with its key in the account's `~/.devmachine-sentinel`. The hub
+  sends that workspace's requests to it. See [A sentinel per
+  workspace](https://mydevmachine.sh/how-it-works/hub-and-sentinels/#a-sentinel-per-workspace).
+- `deploy --every-workspace` does that for each workspace on the machine;
+  with `--retire-root` it then checks each one runs and removes the
+  machine's root sentinel and its trust.
+- `uninstall --workspace <name>` removes that workspace's sentinel service
+  and leaves its key in the account's home.
 - `run`, `install` and `uninstall` run on the machine. Give `--hub` and
   `--hub-key` once for each hub, in pairs. `install` writes a systemd unit
   (Linux) or a LaunchDaemon (macOS); the sentinel keeps its key and lock in
   `/var/lib/devmachine-sentinel` or
   `/Library/Application Support/devmachine-sentinel`. `uninstall` removes
   the service, the key and the lock, and leaves the binary.
+- `install`, `deploy` and `pair join` refuse a hub at a public IP address
+  over plain `http`: use `https`, or an address on this machine, a private
+  network or the tailnet's 100.64.0.0/10. A host name is taken as given, so
+  over `http` it should name the hub on the tailnet. A sentinel already
+  running keeps running.
 - The sentinel runs a workspace's commands in that account's own shell, as an
   SSH login would, so the account's `PATH` (MacPorts, Homebrew, mise) holds.
 
