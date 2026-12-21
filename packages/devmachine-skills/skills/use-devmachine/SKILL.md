@@ -1,6 +1,6 @@
 ---
 name: use-devmachine
-description: "Use when running, inspecting, or troubleshooting the Devmachine CLI itself, or when answering ANY question about a machine, workspace, server, or VPS it manages — even a read-only one such as \"what's published on the VPS\", \"DNS entries/records for my domain\", \"is my site/subdomain/certificate working\", \"what packages are installed\", \"logins, tokens, API keys or credentials\", \"how much RAM/disk/load\", \"is the server healthy\", \"open/connect to my workspace\", \"run a command on the server\", \"private access to a port\", \"did the host key/fingerprint change\", \"schedule/automate a recurring task, prompt or command (every day, weekly, a monthly briefing)\", or \"where is my config\". Covers adding or editing a machine (including the local self:true machine) or workspace, adding a package to one, running sync, scheduled tasks, expose, tunnel, dns, credentials, secrets, login, run --package, upload, download, update, Tailscale addresses, or any other devmachine subcommand. Not for writing a new package's Ansible role (see create-devmachine-package)."
+description: "Use when running, inspecting or troubleshooting the Devmachine CLI, or answering ANY question about a machine, workspace, server or VPS it manages, even a read-only one: what is published, DNS records, is my site or certificate working, installed packages, logins, tokens and secrets, RAM/disk/load, is the server healthy, connect to a workspace, run a command there, what is running in my workspaces, private access to a port, a changed host key, my server died, where is my config. Covers machines (including the local self:true one), workspaces, packages, sync, update, scheduled or recurring tasks (every day, weekly), expose, tunnel, dns, credentials, login, upload, download, Tailscale addresses, sessions, chats, the hub and its sentinels, trusted devices and pairing, delegates (one workspace working in another), Devmachine Remote, and any other devmachine subcommand. Not for writing a package's Ansible role (see create-devmachine-package) or changing the macOS app's boards (see edit-devmachine-boards)."
 ---
 
 # Use Devmachine
@@ -116,6 +116,32 @@ back to reading files instead.
 | Update everything / is devmachine up to date / upgrade | `devmachine update` (updates the CLI, packages pin and skills, runs doctor and `sync --check`, then asks before syncing) |
 | Update only the CLI binary, nothing else | `devmachine update --cli-only` |
 | Apply pending changes to the server | `devmachine sync` |
+| What an update would change on the machines, before it does | `devmachine update --check` |
+| Put back the hub and sentinel version a machine ran before | `devmachine update --rollback <machine>` |
+| What is running in my workspaces / which agents are waiting | `devmachine sessions [--workspace <w>]` |
+| Start, read, type into or end a session | `devmachine sessions new\|screen\|send\|keys\|kill <workspace> <name>` |
+| Chats with a coding agent | `devmachine chat list`, `chat show <id>`, `chat send` |
+| A server died, or I am moving to a new one | `devmachine machines replace <name> --address <new>`; read `references/when-a-machine-dies.md` first |
+| Which version of the CLI this is | `devmachine version` |
+| Does this computer have what the CLI needs (ssh, mosh, a key) | `devmachine machine doctor` |
+| What the CLI ran, and when | `devmachine logs path` prints the log's file |
+
+The network (see [The hub and its sentinels](#the-hub-and-its-sentinels)):
+
+| Question or need | Command |
+| --- | --- |
+| Is the hub up / which hubs are there | `devmachine hub status` |
+| Which machines are online, and what version each runs | `devmachine hub get /v1/machines` |
+| Put a hub on a machine / take it off | `devmachine hub deploy <machine>` / `devmachine hub undeploy <machine>` |
+| Connect a machine to the hubs | `devmachine sentinel deploy <machine>` |
+| Which devices are trusted | `devmachine auth list` |
+| Trust this computer, or another one / stop trusting one | `devmachine auth join`, `devmachine auth add <name> --key <line>` / `devmachine auth rm <name>` |
+| This computer's name, key, and which machine it is | `devmachine device show` |
+| Let one workspace work in others | `devmachine workspaces delegate <workspace> --to <a>,<b> --can read\|sessions\|run`, and add `--yes` only once the person confirmed those workspaces and that level; with no arguments it lists them; `--remove` takes it away |
+| Work in another workspace, from inside a delegate | `devmachine delegate list`, `delegate sessions`, `delegate run <workspace> "<command>"` |
+| Keep addresses, logins and domains out of the repository | `devmachine config split` shows what would move; `--yes` moves it |
+| Bring that private part to this computer, or send it | `devmachine config sync` |
+| A second computer that answers over HTTP with a token | `devmachine remote status`, `remote allow\|deny`, `remote pair\|revoke` |
 | Run a prompt or a command on a schedule in a workspace (daily, weekly, monthly…) | `devmachine scheduled add --workspace <w> --name <n> --folder <f> (--command <c> \| --harness claude --prompt <p> --permission-mode auto) --every <e> --at HH:MM --yes`; then `scheduled list`, `run <id>` to try it, `runs`/`log` to read it |
 
 For a scheduled prompt, pick `--permission-mode auto`: nobody approves a tool
@@ -129,6 +155,42 @@ A theme comes from a package, the pinned release's or one in the
 configuration folder with `themes:` in its `package.yml`; the person picks
 it in the app, in Settings → Appearance → Theme. To write one, use the
 `create-devmachine-package` skill.
+
+## The hub and its sentinels
+
+A **hub** is an always-on `devmachine` on one of the person's machines that
+answers for all of them. A **sentinel** is a small service on a machine that
+keeps a connection open to every hub, so the machine needs no open port. A
+network may have several hubs, listed in `hub.yml`; each answers for
+everything. It is optional: with no hub, everything goes over SSH.
+
+- `ssh`, `mosh`, `setup` and `sync` still use SSH, never the hub.
+- A hub reaches a machine with no sentinel over SSH with its own keys, which
+  it usually lacks. Give each machine a sentinel.
+- After a hub joins or leaves, run `sentinel deploy <machine>` again for every
+  machine, and `workspaces delegate` again for every delegate.
+- Upgrade hubs and sentinels with `devmachine update`, which does the hubs
+  first and puts the old version back when one does not answer. Do not
+  deploy them again by hand for that.
+- A machine that cannot download a release takes the binary from this
+  computer: `sentinel deploy <machine> --binary <path>`, built for that
+  machine's system.
+- A principal device can run commands in every workspace that has a sentinel.
+  Never run `auth add`, `auth rm`, `pair approve` or `workspaces delegate`
+  without the person's yes for that device or those workspaces.
+- `sessions` is nearly as much as `run` for a delegate: typing into a shell
+  runs commands. Offer `read` when looking is enough, and name a production
+  workspace only when the person does.
+- Pairing (`devmachine pair new`, `devmachine pair join`) needs a hub started with pairing on, which
+  is off by default. Until then, use `auth join` or `auth add --key`.
+- `config split` changes what the repository holds, not its history: what was
+  committed before stays there. Every hub must be up and on a CLI that can
+  hold the private part. Show the plan and wait for a yes before `--yes`.
+- `auth registry init` prints a recovery key once and keeps it nowhere. Never
+  run it yourself: the key would stay in your transcript. Tell the person to
+  run it in their own terminal.
+
+## How the pieces fit
 
 Use the CLI as the source of truth. Do not replace a missing CLI operation with
 ad-hoc SSH or an old Ansible repository without first identifying the missing
@@ -170,6 +232,14 @@ Read the matching file under `references/` before guessing at behavior:
 | DNS and public sites | `references/concepts/dns.md` and `references/concepts/publishing.md` |
 | Credentials | `references/concepts/credentials.md` |
 | Agent skills shipped by a package | `references/concepts/agent-skills.md` |
+| The hub, sentinels, several hubs, who may call | `references/network/hub-and-sentinels.md` |
+| Moving to a hub, or bringing hubs and sentinels to a new version | `references/network/move-to-a-hub.md`, `references/network/upgrading-an-existing-network.md` |
+| Trusted devices, `auth.yml`, pairing | `references/network/devices-and-auth.md`, `references/network/pair-a-device.md` |
+| A workspace that works in others | `references/network/delegates.md` |
+| The configuration's repository, `config split`, `config sync` | `references/network/versioning-your-configuration.md` |
+| Devmachine Remote | `references/network/devmachine-remote.md` |
+| Who trusts whom, what a stolen key gets | `references/security.md` |
+| Replacing a dead machine | `references/when-a-machine-dies.md` |
 | What a machine needs before setup, a Mac's prerequisites, consent | `references/what-a-machine-needs.md` |
 | An app in the sidebar: a web page, a board or a views screen, `devmachine apps` | `references/app-format.md` |
 
@@ -186,8 +256,9 @@ one file) or the page on https://mydevmachine.sh/.
 
 - Configuration edits such as `packages add`, `workspaces edit`, and
   `workspaces defaults` are local until `sync`.
-- Commands such as `doctor`, `run`, `stats`, `sync --check`, DNS, and `expose`
-  may contact a configured machine.
+- Commands such as `doctor`, `run`, `stats`, `sessions`, `sync --check`,
+  `update`, `hub`, `sentinel deploy`, `workspaces delegate`, DNS, and `expose`
+  may contact a configured machine or a hub.
 - A machine appearing in `config.yml` is not permission to contact it. Obtain
   explicit approval for the exact command before touching a real machine.
 - Use a disposable local machine for development and acceptance. Reuse one
