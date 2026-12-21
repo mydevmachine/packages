@@ -1,0 +1,21 @@
+packages/devmachine-remote/defaults/main.yml
+  s_10555ef54d2281::t_d2e244955a775e 4
+packages/devmachine-remote/package.yml
+  s_10555ef54d2281::t_7dfa7b7ccde76f 32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3a31e3a454968dee01b1e18412512006e87c4ead",
+  "prompts": {},
+  "sessions": {
+    "s_10555ef54d2281": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0b769e96-2024-4b5d-892b-1bc580d7ae1e",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araujo <djalma@nossomos.cc>"
+    }
+  }
+}
