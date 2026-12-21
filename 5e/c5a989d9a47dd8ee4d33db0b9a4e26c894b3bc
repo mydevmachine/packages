@@ -1,0 +1,25 @@
+packages/devmachine-remote-gate/package.yml
+  s_a03a01f733f843::t_17bf9b852ab7ef 20
+packages/fail2ban/package.yml
+  s_a03a01f733f843::t_e26729dfd82c9d 19
+packages/tailscale/package.yml
+  s_a03a01f733f843::t_d662576eb48bd2 19
+packages/workspace/package.yml
+  s_a03a01f733f843::t_450350bb1940da 46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5ec5a989d9a47dd8ee4d33db0b9a4e26c894b3bc",
+  "prompts": {},
+  "sessions": {
+    "s_a03a01f733f843": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "21f065e4-fac2-461b-b284-ee518236ec8d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Djalma Araujo <djalma@nossomos.cc>"
+    }
+  }
+}
