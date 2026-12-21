@@ -1517,7 +1517,7 @@ repository is ever made public, can still find it.
 
 `devmachine setup git` refuses to run against a directory that already
 tracks one of these paths, and says so — see
-[versioning your configuration](https://mydevmachine.sh/how-it-works/versioning-your-configuration/).
+[versioning your configuration](network/versioning-your-configuration.md).
 
 ## `expose add` said "recorded", and the site does not answer
 

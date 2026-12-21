@@ -165,7 +165,7 @@ devmachine setup git [--yes] [--check]
 Turns your configuration folder into a git repository, so you can push
 it to a private remote. `config.yml`, `packages.lock`, `known_hosts` and
 `AGENTS.md` are committed — see [versioning your
-configuration](https://mydevmachine.sh/how-it-works/versioning-your-configuration/) for what
+configuration](network/versioning-your-configuration.md) for what
 never is.
 
 In order: writes `.gitignore` **before** `git init`, so a key can never
@@ -327,7 +327,7 @@ list --format json`) wins over it.
 
 `split` lists the private fields it would move and changes nothing without
 `--yes`. It refuses while `hub.yml` lists hubs. See [Splitting the private
-layer out](https://mydevmachine.sh/how-it-works/versioning-your-configuration/#splitting-the-private-layer-out).
+layer out](network/versioning-your-configuration.md#splitting-the-private-layer-out).
 
 `set` and `unset` take the settings of [`chat`](#chat), written under
 `chat:` in `config.yml`:
@@ -430,7 +430,7 @@ private entries such as `tailscale:<name>`, trusts the new host key, and
 clears what the CLI knew about the old server. Workspaces, packages,
 settings and published apps stay exactly as they were, so `sync` builds the
 same machine again. A machine that logs in with an agent key is refused:
-`rm` it and `add` it again. See [when a machine dies](https://mydevmachine.sh/guides/when-a-machine-dies/).
+`rm` it and `add` it again. See [when a machine dies](when-a-machine-dies.md).
 
 `edit` changes a machine's `settings:` and nothing else, the way
 `workspaces edit` does for a workspace. `--set <package>.<name>=<value>`
@@ -1404,7 +1404,7 @@ devmachine remote token list --token-file path
 Devmachine Remote is a second computer that answers for you while yours is
 off. The `devmachine-remote` package sets one up on a workspace of its own;
 [the guide](https://mydevmachine.sh/guides/devmachine-remote/) walks through it, and
-[Devmachine Remote](https://mydevmachine.sh/how-it-works/devmachine-remote/) says what protects
+[Devmachine Remote](network/devmachine-remote.md) says what protects
 it.
 
 The first six commands run on your own computer and manage a Remote:
@@ -1522,7 +1522,7 @@ configuration it is. They live in the device's state directory
   makes the key the first time.
 - `self` names the machine that is this computer, or `--none`. It wins over
   `self: true` in `config.yml`, so two computers can share one
-  configuration. See [Devices and the auth file](https://mydevmachine.sh/how-it-works/devices-and-auth/).
+  configuration. See [Devices and the auth file](network/devices-and-auth.md).
 - `name` sets the name used by `auth join`. Left unset, it is the host name.
 
 ## auth
@@ -1559,7 +1559,7 @@ devmachine pair revoke <name> [--hub url]
 Adds a device with a single-use ticket instead of `auth add --key`. The hub
 must run with pairing on (the hidden `hub serve --pairing`), which is off by
 default until a later release turns it on. [Pair a
-device](https://mydevmachine.sh/guides/pair-a-device/) walks through it. `auth join` and `auth add` keep working.
+device](network/pair-a-device.md) walks through it. `auth join` and `auth add` keep working.
 
 - `new` asks the hub (the first in `hub.yml` unless `--hub`) for a ticket and
   prints a `devmachine://pair?…` link and its QR code. The link carries the
@@ -1615,7 +1615,7 @@ devmachine delegate run <workspace> <command> [--timeout 1m]
 ```
 
 Run in a workspace that is a delegate, to work in the others it was given. See
-[Delegates](https://mydevmachine.sh/how-it-works/delegates/). On your own computer, `devmachine
+[Delegates](network/delegates.md). On your own computer, `devmachine
 workspaces delegate` gives and takes the access.
 
 ## hub
@@ -1635,7 +1635,7 @@ devmachine hub sync
 ```
 
 The hub answers for the whole network, and a network may have several. See
-[The hub and its sentinels](https://mydevmachine.sh/how-it-works/hub-and-sentinels/).
+[The hub and its sentinels](network/hub-and-sentinels.md).
 
 - `deploy` runs a hub on a machine of the configuration. Over SSH it copies
   the CLI to `/usr/local/libexec/devmachine/devmachine`, makes the hub's own
@@ -1707,7 +1707,7 @@ each hub it was given, and answers every one of them.
   trusted as `<machine>.<workspace>`, run as the workspace's account, not
   root, with its key in the account's `~/.devmachine-sentinel`. The hub
   sends that workspace's requests to it. See [A sentinel per
-  workspace](https://mydevmachine.sh/how-it-works/hub-and-sentinels/#a-sentinel-per-workspace).
+  workspace](network/hub-and-sentinels.md#a-sentinel-per-workspace).
 - `deploy --every-workspace` does that for each workspace on the machine;
   with `--retire-root` it then checks each one runs and removes the
   machine's root sentinel and its trust.
