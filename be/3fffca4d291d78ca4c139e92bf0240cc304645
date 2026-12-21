@@ -1,0 +1,25 @@
+packages/devmachine-skills/skills/create-devmachine-package/references/package-format.md
+  s_a03a01f733f843::t_7576ed0ed4f555 184-201
+packages/devmachine-skills/skills/use-devmachine/references/commands.md
+  s_a03a01f733f843::t_5fcd5ea913246e 310,312,329-335
+packages/devmachine-skills/skills/use-devmachine/references/network/hub-and-sentinels.md
+  s_a03a01f733f843::t_27fcce565a7660 103-105
+packages/devmachine-skills/skills/use-devmachine/references/network/versioning-your-configuration.md
+  s_a03a01f733f843::t_1e3acc3be2dfda 42-52,83-87,89-90
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "be3fffca4d291d78ca4c139e92bf0240cc304645",
+  "prompts": {},
+  "sessions": {
+    "s_a03a01f733f843": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "21f065e4-fac2-461b-b284-ee518236ec8d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Djalma Araujo <djalma@nossomos.cc>"
+    }
+  }
+}
