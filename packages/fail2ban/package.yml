@@ -16,6 +16,7 @@ variables:
     summary: How long a ban lasts, in seconds.
     default: 3600
   ignoreip:
+    private: true
     summary: >-
       The addresses that are never banned, space separated. Loopback only by
       default: a wider range exempts everyone who shares it.

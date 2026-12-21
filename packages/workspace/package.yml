@@ -43,6 +43,7 @@ variables:
     summary: Sign every commit and rebase, once a package such as git-key sets up a key.
     default: true
   known_hosts:
+    private: true
     summary: >-
       The hosts whose SSH host key is trusted in advance, so the first clone
       does not stop to ask a question nobody is there to answer.

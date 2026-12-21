@@ -16,6 +16,7 @@ variables:
     summary: Advertise this machine as an exit node. Off unless asked for.
     default: false
   login_server:
+    private: true
     summary: The control server `devmachine login tailscale` joins. Empty means Tailscale's own; a URL means your own, such as Headscale.
     default: ""
 
