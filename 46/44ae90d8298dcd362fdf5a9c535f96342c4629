@@ -1,0 +1,19 @@
+packages/devmachine-skills/skills/use-devmachine/references/commands.md
+  s_a03a01f733f843::t_5d2b21376e2284 310-311,327-330,1545-1600,1613,1637-1638,1653-1659,1665,1668,1680-1695,1702-1706
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4644ae90d8298dcd362fdf5a9c535f96342c4629",
+  "prompts": {},
+  "sessions": {
+    "s_a03a01f733f843": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "21f065e4-fac2-461b-b284-ee518236ec8d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Djalma Araujo <djalma@nossomos.cc>"
+    }
+  }
+}
