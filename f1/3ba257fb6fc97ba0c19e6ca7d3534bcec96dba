@@ -1,0 +1,23 @@
+packages/base/tasks/main.yml
+  s_a03a01f733f843::t_ae6c5514d88d82 164-168
+packages/zsh/files/tmux.conf
+  s_a03a01f733f843::t_938940768600ff 11-13
+packages/zsh/test/test_tmux_conf.py
+  s_a03a01f733f843::t_70e2663022f11d 99-103
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f13ba257fb6fc97ba0c19e6ca7d3534bcec96dba",
+  "prompts": {},
+  "sessions": {
+    "s_a03a01f733f843": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "21f065e4-fac2-461b-b284-ee518236ec8d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Djalma Araujo <djalma@nossomos.cc>"
+    }
+  }
+}
