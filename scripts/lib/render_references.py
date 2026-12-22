@@ -40,6 +40,7 @@ SKILLS = {
         ("guides/pair-a-device.md", "network/pair-a-device.md"),
         ("guides/upgrading-an-existing-network.md", "network/upgrading-an-existing-network.md"),
         ("guides/when-a-machine-dies.md", "when-a-machine-dies.md"),
+        ("guides/a-new-or-replaced-computer.md", "a-new-or-replaced-computer.md"),
         ("security.md", "security.md"),
     ],
     "create-devmachine-package": [

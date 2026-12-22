@@ -122,6 +122,8 @@ back to reading files instead.
 | Start, read, type into or end a session | `devmachine sessions new\|screen\|send\|keys\|kill <workspace> <name>` |
 | Chats with a coding agent | `devmachine chat list`, `chat show <id>`, `chat send` |
 | A server died, or I am moving to a new one | `devmachine machines replace <name> --address <new>`; read `references/when-a-machine-dies.md` first |
+| A server where I only have one account, no administrator | `devmachine machines add --address <a> --name <n> --fingerprint <fp> --user <account> --access account`; `sync`, `expose add` without `--via`, machine packages and new workspaces are refused there, and commands run with `--workspace` |
+| devmachine may now administer that machine / must stop | `devmachine machines elevate <name>` / `devmachine machines restrict <name>` |
 | Which version of the CLI this is | `devmachine version` |
 | Does this computer have what the CLI needs (ssh, mosh, a key) | `devmachine machine doctor` |
 | What the CLI ran, and when | `devmachine logs path` prints the log's file |
@@ -137,6 +139,7 @@ The network (see [The hub and its sentinels](#the-hub-and-its-sentinels)):
 | Which devices are trusted | `devmachine auth list` |
 | Trust this computer, or another one / stop trusting one | `devmachine auth join`, `devmachine auth add <name> --key <line>` / `devmachine auth rm <name>` |
 | This computer's name, key, and which machine it is | `devmachine device show` |
+| Bring a new or replacement computer into the network | `devmachine device join <repository> --none [--hub <url>] [--link <pair link>]`; read `references/a-new-or-replaced-computer.md` first |
 | Let one workspace work in others | `devmachine workspaces delegate <workspace> --to <a>,<b> --can read\|sessions\|run`, and add `--yes` only once the person confirmed those workspaces and that level; with no arguments it lists them; `--remove` takes it away |
 | Work in another workspace, from inside a delegate | `devmachine delegate list`, `delegate sessions`, `delegate run <workspace> "<command>"` |
 | Keep addresses, logins and domains out of the repository | `devmachine config split` shows what would move; `--yes` moves it |
