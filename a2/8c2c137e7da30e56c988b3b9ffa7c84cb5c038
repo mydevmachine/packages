@@ -1,0 +1,27 @@
+packages/devmachine-skills/skills/use-devmachine/references/concepts/machines-and-workspaces.md
+  s_a03a01f733f843::t_64747e2806612c 84-104
+packages/devmachine-skills/skills/use-devmachine/references/network/devices-and-auth.md
+  s_a03a01f733f843::t_3528f917933814 57-59
+packages/devmachine-skills/skills/use-devmachine/references/network/move-to-a-hub.md
+  s_a03a01f733f843::t_16c96747e32bc9 2,72-76,133-179,188
+packages/devmachine-skills/skills/use-devmachine/references/network/upgrading-an-existing-network.md
+  s_a03a01f733f843::t_a06e327d34bd15 93-109
+packages/devmachine-skills/skills/use-devmachine/references/troubleshooting.md
+  s_a03a01f733f843::t_8014a13e76c65f 3127-3128
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a28c2c137e7da30e56c988b3b9ffa7c84cb5c038",
+  "prompts": {},
+  "sessions": {
+    "s_a03a01f733f843": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "21f065e4-fac2-461b-b284-ee518236ec8d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Djalma Araujo <djalma@nossomos.cc>"
+    }
+  }
+}
