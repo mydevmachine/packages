@@ -1,7 +1,7 @@
 ---
 devmachine_devmachine_remote_home: "{{ devmachine_account.home | default(('/Users/' if ansible_facts['system'] == 'Darwin' else '/home/') ~ devmachine_workspace.user) }}"
 devmachine_devmachine_remote_install: true
-devmachine_devmachine_remote_version: "0.28.0"
+devmachine_devmachine_remote_version: "0.29.0"
 devmachine_devmachine_remote_port: 7433
 devmachine_devmachine_remote_publish: https
 devmachine_devmachine_remote_allow_logins: []
