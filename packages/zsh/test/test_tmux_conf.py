@@ -96,6 +96,11 @@ class LoadsInTmux(unittest.TestCase):
         keys = self.tmux(conf, "list-keys", "-T", "copy-mode-vi")
         self.assertRegex(keys, r"MouseDragEnd1Pane\s+send-keys -X copy-pipe-and-cancel\n")
 
+    def test_hyperlinks_reach_the_terminal(self):
+        for conf in (system_conf(), read(ACCOUNT_CONF), system_conf() + read(ACCOUNT_CONF)):
+            features = self.tmux(conf, "show", "-s", "terminal-features")
+            self.assertRegex(features, r"xterm\*:hyperlinks")
+
     def test_wheel_up_binding_loads(self):
         keys = self.tmux(system_conf() + read(ACCOUNT_CONF), "list-keys", "-T", "root", "WheelUpPane")
         self.assertIn("copy-mode -e", keys)

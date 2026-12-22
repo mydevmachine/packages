@@ -161,6 +161,11 @@
     content: |
       set -s extended-keys on
       set -as terminal-features ',xterm*:extkeys'
+      # OSC 8 hyperlinks reach the terminal. tmux keeps a link only for a
+      # terminal that says it takes them, and drops it otherwise, so a link a
+      # program shows under a title (Claude Code's, for one) arrived as plain
+      # text nobody could click.
+      set -as terminal-features ',xterm*:hyperlinks'
       # Copying from tmux's copy-mode reaches the local clipboard through OSC 52
       # (some terminals need "applications may access the clipboard" turned on).
       # allow-passthrough lets a program inside tmux send OSC 52 out to the
