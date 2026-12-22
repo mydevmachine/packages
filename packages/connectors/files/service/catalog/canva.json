@@ -1,0 +1,17 @@
+{
+  "id": "canva",
+  "name": "Canva",
+  "category": "Design",
+  "summary": "Designs and assets in Canva.",
+  "icon": {
+    "text": "Ca",
+    "color": "#7D2AE8"
+  },
+  "kind": "mcp",
+  "url": "https://mcp.canva.com/mcp",
+  "transport": "http",
+  "auth": {
+    "type": "mcp_oauth"
+  },
+  "docs": "https://www.canva.dev/docs/connect/canva-mcp-server-setup/"
+}

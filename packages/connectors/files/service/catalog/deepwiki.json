@@ -1,0 +1,17 @@
+{
+  "id": "deepwiki",
+  "name": "DeepWiki",
+  "category": "Documents",
+  "summary": "Ask about any public GitHub repository.",
+  "icon": {
+    "text": "De",
+    "color": "#2563EB"
+  },
+  "kind": "mcp",
+  "url": "https://mcp.deepwiki.com/mcp",
+  "transport": "http",
+  "auth": {
+    "type": "none"
+  },
+  "docs": "https://docs.devin.ai/work-with-devin/deepwiki-mcp"
+}

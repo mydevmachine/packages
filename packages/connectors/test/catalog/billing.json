@@ -1,0 +1,5 @@
+{"id": "billing", "name": "Billing", "category": "Payments", "summary": "Customers and invoices.",
+ "kind": "openapi", "spec_url": "https://billing.example.com/openapi.json", "base_url": "https://api.billing.example.com",
+ "auth": {"type": "bearer"}, "headers": {"Authorization": "Bearer {token}"},
+ "setup": [{"name": "token", "label": "API key", "secret": true, "help": "Make one under Developers."}],
+ "docs": "https://billing.example.com/docs"}

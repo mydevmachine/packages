@@ -1,0 +1,17 @@
+{
+  "id": "linear",
+  "name": "Linear",
+  "category": "Project management",
+  "summary": "Issues, projects and cycles of a Linear workspace.",
+  "icon": {
+    "text": "Li",
+    "color": "#5E6AD2"
+  },
+  "kind": "mcp",
+  "url": "https://mcp.linear.app/mcp",
+  "transport": "http",
+  "auth": {
+    "type": "mcp_oauth"
+  },
+  "docs": "https://linear.app/docs/mcp"
+}

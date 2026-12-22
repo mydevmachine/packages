@@ -1,0 +1,17 @@
+{
+  "id": "cloudflare-builds",
+  "name": "Cloudflare Workers Builds",
+  "category": "Cloud",
+  "summary": "Builds of Workers and their logs.",
+  "icon": {
+    "text": "Cw",
+    "color": "#F38020"
+  },
+  "kind": "mcp",
+  "url": "https://builds.mcp.cloudflare.com/mcp",
+  "transport": "http",
+  "auth": {
+    "type": "mcp_oauth"
+  },
+  "docs": "https://developers.cloudflare.com/agents/model-context-protocol/cloudflare/servers-for-cloudflare/"
+}

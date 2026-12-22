@@ -87,6 +87,7 @@ What works on each system is on the
 | [`session-share`](packages/session-share/README.md) | workspace | Shares a tmux session for a limited time, in a browser or over SSH. |
 | [`devmachine-remote`](packages/devmachine-remote/README.md) | workspace | Makes an account a Devmachine Remote: answers for you over HTTP inside your private network while your computer is off. Only for a machine the internet cannot reach. |
 | [`devmachine-remote-gate`](packages/devmachine-remote-gate/README.md) | workspace | Lets a Devmachine Remote drive an account's sessions through a fixed list of commands instead of a shell. |
+| [`connectors`](packages/connectors/README.md) | machine | One place for the accounts your agents use: it holds your MCP servers and APIs on a machine of your tailnet and gives each group of them an MCP address and keys of its own. Needs Tailscale. |
 
 ### Containers and web
 

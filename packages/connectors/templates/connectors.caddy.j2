@@ -1,0 +1,14 @@
+# Written by the connectors package. The port behind it answers a group's
+# MCP endpoint and the sign-in a public client goes through, and nothing else.
+# Caddy forwards only the shape of a group's own paths. Which groups are
+# published changes without a sync, so the port behind it decides that: a
+# group that is not published answers 404 there.
+{{ devmachine_connectors_public_host }} {
+	@group path_regexp ^/(g/[a-z][a-z0-9_-]*/(mcp|oauth/[a-z.-]+(/[a-z.-]+)?)|\.well-known/(oauth-protected-resource|oauth-authorization-server|openid-configuration)/g/[a-z][a-z0-9_-]*/(mcp|oauth))$
+	handle @group {
+		reverse_proxy 127.0.0.1:{{ devmachine_connectors_public_port | int }}
+	}
+	handle {
+		respond 404
+	}
+}

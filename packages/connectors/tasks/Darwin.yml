@@ -1,0 +1,77 @@
+---
+# LaunchDaemons, not LaunchAgents: an agent loads only inside a session of an
+# account, and nobody ever logs in to this one. They start at boot.
+- name: Install the launcher
+  ansible.builtin.copy:
+    src: launch/
+    dest: "{{ devmachine_connectors_root }}/launch/"
+    owner: root
+    group: wheel
+    mode: "0755"
+  become: true
+  register: devmachine_connectors_launcher
+
+# launchd watches this folder for the admin token. `credentials push` makes
+# it too, but only once there is a token to deliver.
+- name: Make the folder the admin token arrives in
+  ansible.builtin.file:
+    path: "{{ devmachine_connectors_token_file | dirname }}"
+    state: directory
+    owner: root
+    group: wheel
+    mode: "0755"
+  become: true
+
+- name: Install the launch daemons
+  ansible.builtin.template:
+    src: "{{ devmachine_connectors_item }}.plist.j2"
+    dest: "/Library/LaunchDaemons/{{ devmachine_connectors_item }}.plist"
+    owner: root
+    group: wheel
+    mode: "0644"
+  become: true
+  loop: "{{ devmachine_connectors_daemons }}"
+  loop_control:
+    loop_var: devmachine_connectors_item
+  register: devmachine_connectors_plists
+
+- name: Ask launchd which of them are loaded
+  ansible.builtin.command:
+    argv: [launchctl, print, "system/{{ devmachine_connectors_item }}"]
+  become: true
+  loop: "{{ devmachine_connectors_daemons }}"
+  loop_control:
+    loop_var: devmachine_connectors_item
+  register: devmachine_connectors_loaded
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+# launchd reads a plist only when it loads it, so a changed one is unloaded
+# and loaded again. Loading right after an unload can fail with "Input/output
+# error" while the old job is still going away, hence the retries. New code
+# or a new build restarts all three: it is simpler than telling them apart,
+# and a restart loses nothing.
+- name: Start them
+  ansible.builtin.shell:
+    cmd: |
+      launchctl bootout system/{{ devmachine_connectors_item | quote }} 2>/dev/null || true
+      launchctl bootstrap system {{ ('/Library/LaunchDaemons/' ~ devmachine_connectors_item ~ '.plist') | quote }}
+  become: true
+  loop: "{{ devmachine_connectors_daemons }}"
+  loop_control:
+    loop_var: devmachine_connectors_item
+    index_var: devmachine_connectors_index
+  register: devmachine_connectors_started
+  until: devmachine_connectors_started.rc == 0
+  retries: 3
+  delay: 2
+  changed_when: true
+  when:
+    - not ansible_check_mode
+    - >-
+      devmachine_connectors_plists is changed
+      or devmachine_connectors_launcher is changed
+      or devmachine_connectors_code is changed
+      or devmachine_connectors_rebuilt is changed
+      or devmachine_connectors_loaded.results[devmachine_connectors_index].rc != 0

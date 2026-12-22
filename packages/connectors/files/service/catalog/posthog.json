@@ -1,0 +1,17 @@
+{
+  "id": "posthog",
+  "name": "PostHog",
+  "category": "Analytics",
+  "summary": "Insights, feature flags and errors in PostHog.",
+  "icon": {
+    "text": "Po",
+    "color": "#1D4AFF"
+  },
+  "kind": "mcp",
+  "url": "https://mcp.posthog.com/mcp",
+  "transport": "http",
+  "auth": {
+    "type": "mcp_oauth"
+  },
+  "docs": "https://posthog.com/docs/model-context-protocol"
+}

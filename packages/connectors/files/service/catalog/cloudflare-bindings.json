@@ -1,0 +1,17 @@
+{
+  "id": "cloudflare-bindings",
+  "name": "Cloudflare Workers Bindings",
+  "category": "Cloud",
+  "summary": "Workers, KV, R2, D1 and other bindings of an account.",
+  "icon": {
+    "text": "Cw",
+    "color": "#F38020"
+  },
+  "kind": "mcp",
+  "url": "https://bindings.mcp.cloudflare.com/mcp",
+  "transport": "http",
+  "auth": {
+    "type": "mcp_oauth"
+  },
+  "docs": "https://developers.cloudflare.com/agents/model-context-protocol/cloudflare/servers-for-cloudflare/"
+}

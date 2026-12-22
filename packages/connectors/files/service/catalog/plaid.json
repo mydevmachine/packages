@@ -1,0 +1,17 @@
+{
+  "id": "plaid",
+  "name": "Plaid",
+  "category": "Payments",
+  "summary": "Diagnostics and usage of a Plaid dashboard.",
+  "icon": {
+    "text": "Pl",
+    "color": "#111111"
+  },
+  "kind": "mcp",
+  "url": "https://api.dashboard.plaid.com/mcp/sse",
+  "transport": "sse",
+  "auth": {
+    "type": "mcp_oauth"
+  },
+  "docs": "https://plaid.com/docs/resources/mcp/"
+}

@@ -1,0 +1,9 @@
+[Unit]
+Description=Watch the Devmachine Connectors admin token
+
+[Path]
+PathChanged={{ devmachine_connectors_token_file }}
+Unit=devmachine-connectors-token.service
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,6 @@
+[Unit]
+Description=Make Devmachine Connectors read a new admin token
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/systemctl try-restart devmachine-connectors.service

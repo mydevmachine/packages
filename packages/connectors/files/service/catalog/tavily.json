@@ -1,0 +1,17 @@
+{
+  "id": "tavily",
+  "name": "Tavily",
+  "category": "Search",
+  "summary": "Web search and page extraction through Tavily.",
+  "icon": {
+    "text": "Ta",
+    "color": "#3B6FB6"
+  },
+  "kind": "mcp",
+  "url": "https://mcp.tavily.com/mcp",
+  "transport": "http",
+  "auth": {
+    "type": "mcp_oauth"
+  },
+  "docs": "https://docs.tavily.com/documentation/mcp"
+}

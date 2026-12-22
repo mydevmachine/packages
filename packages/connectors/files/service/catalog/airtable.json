@@ -1,0 +1,17 @@
+{
+  "id": "airtable",
+  "name": "Airtable",
+  "category": "Databases",
+  "summary": "Bases, tables and records in Airtable.",
+  "icon": {
+    "text": "Ai",
+    "color": "#18BFFF"
+  },
+  "kind": "mcp",
+  "url": "https://mcp.airtable.com/mcp",
+  "transport": "http",
+  "auth": {
+    "type": "mcp_oauth"
+  },
+  "docs": "https://support.airtable.com/articles/9897799762-using-the-airtable-mcp-server"
+}

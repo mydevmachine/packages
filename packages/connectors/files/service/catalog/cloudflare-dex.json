@@ -1,0 +1,17 @@
+{
+  "id": "cloudflare-dex",
+  "name": "Cloudflare Digital Experience",
+  "category": "Cloud",
+  "summary": "Digital Experience Monitoring of an organization.",
+  "icon": {
+    "text": "Cd",
+    "color": "#F38020"
+  },
+  "kind": "mcp",
+  "url": "https://dex.mcp.cloudflare.com/mcp",
+  "transport": "http",
+  "auth": {
+    "type": "mcp_oauth"
+  },
+  "docs": "https://developers.cloudflare.com/agents/model-context-protocol/cloudflare/servers-for-cloudflare/"
+}

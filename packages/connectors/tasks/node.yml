@@ -1,0 +1,65 @@
+---
+- name: Look for Node.js
+  ansible.builtin.stat:
+    path: "{{ devmachine_connectors_node }}/bin/node"
+  register: devmachine_connectors_node_binary
+
+- name: Install it from its release
+  when:
+    - not devmachine_connectors_node_binary.stat.exists
+    - not ansible_check_mode
+  block:
+    - name: Make a place to download the release
+      ansible.builtin.tempfile:
+        state: directory
+      register: devmachine_connectors_tmp
+
+    - name: Download the release and check it against its checksums
+      ansible.builtin.get_url:
+        url: "{{ devmachine_connectors_node_url }}/v{{ devmachine_connectors_node_version }}/{{ devmachine_connectors_node_name }}.tar.gz"
+        dest: "{{ devmachine_connectors_tmp.path }}/node.tar.gz"
+        checksum: "sha256:{{ devmachine_connectors_node_url }}/v{{ devmachine_connectors_node_version }}/SHASUMS256.txt"
+        mode: "0644"
+
+    # Unpacked beside its final place and moved there in one step, so an
+    # unpack that stops half way never leaves a Node.js that looks installed.
+    - name: Clear an unpack that did not finish
+      ansible.builtin.file:
+        path: "{{ devmachine_connectors_root }}/.node-unpack"
+        state: absent
+
+    - name: Make a place to unpack it
+      ansible.builtin.file:
+        path: "{{ devmachine_connectors_root }}/.node-unpack"
+        state: directory
+        mode: "0755"
+
+    - name: Unpack it
+      ansible.builtin.command:
+        argv:
+          - tar
+          - -xzf
+          - "{{ devmachine_connectors_tmp.path }}/node.tar.gz"
+          - -C
+          - "{{ devmachine_connectors_root }}/.node-unpack"
+          - --no-same-owner
+      changed_when: true
+
+    - name: Put it in place
+      ansible.builtin.command:
+        argv:
+          - mv
+          - "{{ devmachine_connectors_root }}/.node-unpack/{{ devmachine_connectors_node_name }}"
+          - "{{ devmachine_connectors_node }}"
+        creates: "{{ devmachine_connectors_node }}/bin/node"
+
+    - name: Remove the place it was unpacked in
+      ansible.builtin.file:
+        path: "{{ devmachine_connectors_root }}/.node-unpack"
+        state: absent
+  always:
+    - name: Remove the download
+      ansible.builtin.file:
+        path: "{{ devmachine_connectors_tmp.path }}"
+        state: absent
+      when: devmachine_connectors_tmp.path is defined

@@ -1,0 +1,17 @@
+{
+  "id": "stripe",
+  "name": "Stripe",
+  "category": "Payments",
+  "summary": "Customers, payments, products and the Stripe docs.",
+  "icon": {
+    "text": "St",
+    "color": "#635BFF"
+  },
+  "kind": "mcp",
+  "url": "https://mcp.stripe.com",
+  "transport": "http",
+  "auth": {
+    "type": "mcp_oauth"
+  },
+  "docs": "https://docs.stripe.com/mcp"
+}
