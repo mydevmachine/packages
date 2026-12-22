@@ -1,0 +1,23 @@
+packages/devmachine-skills/skills/use-devmachine/references/network/devices-and-auth.md
+  s_a03a01f733f843::t_2eecb85798b941 57
+packages/devmachine-skills/skills/use-devmachine/references/network/move-to-a-hub.md
+  s_a03a01f733f843::t_c339cdc6f83bc3 2
+packages/devmachine-skills/skills/use-devmachine/references/troubleshooting.md
+  s_a03a01f733f843::t_9ee88a4525a87c 3127
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "94fdc20dbf8389e8d4ddfccf41599befdb1bface",
+  "prompts": {},
+  "sessions": {
+    "s_a03a01f733f843": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "21f065e4-fac2-461b-b284-ee518236ec8d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Djalma Araujo <djalma@nossomos.cc>"
+    }
+  }
+}
